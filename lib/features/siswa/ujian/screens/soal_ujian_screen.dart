@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:learnpoint_mobile/core/config/api_config.dart';
 import 'package:learnpoint_mobile/features/siswa/ujian/models/ujian_model.dart';
 import 'package:learnpoint_mobile/features/siswa/ujian/screens/hasil_ujian_screen.dart';
@@ -11,6 +12,7 @@ const Color secondaryText = Color(0xFF596579);
 const Color lightBlue = Color(0xFFEAF4FF);
 const Color cardBlue = Color(0xFFF0F5FF);
 const Color greenColor = Color(0xFF008A63);
+const Color amberColor = Color(0xFFF59E0B);
 
 class QuizStartPage extends StatefulWidget {
   final int ujianId;
@@ -43,8 +45,9 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
   bool _isUnlocking = false;
   String? _unlockError;
 
-  // Jawaban berbasis soal_id
+  // Jawaban berbasis soal_id & penanda ragu-ragu lokal (client-side only)
   final Map<int, dynamic> _answers = {};
+  final Set<int> _raguSoalIds = {};
 
   Timer? _countdownTimer;
   Timer? _heartbeatTimer;
@@ -52,10 +55,13 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
   int? _pendingEssaySoalId;
   String? _pendingEssayValue;
 
+  String get _raguStorageKey => 'ujian_ragu_soal_${widget.ujianId}';
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadRaguFlags();
     _loadLembarUjian();
   }
 
@@ -68,6 +74,49 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
     _essayController.dispose();
     _unlockCodeController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadRaguFlags() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedList = prefs.getStringList(_raguStorageKey) ?? [];
+      if (!mounted) return;
+      setState(() {
+        _raguSoalIds
+          ..clear()
+          ..addAll(savedList.map((e) => int.tryParse(e)).whereType<int>());
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _saveRaguFlags() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        _raguStorageKey,
+        _raguSoalIds.map((id) => id.toString()).toList(),
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _clearRaguFlags() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_raguStorageKey);
+    } catch (_) {}
+  }
+
+  void _toggleRaguCurrentSoal() {
+    final soal = _currentSoal;
+    if (soal == null) return;
+    setState(() {
+      if (_raguSoalIds.contains(soal.id)) {
+        _raguSoalIds.remove(soal.id);
+      } else {
+        _raguSoalIds.add(soal.id);
+      }
+    });
+    _saveRaguFlags();
   }
 
   /// Deteksi siswa meninggalkan aplikasi (Home / Recent Apps / Split Screen)
@@ -185,6 +234,8 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
         if (status == 'selesai') {
           _countdownTimer?.cancel();
           _heartbeatTimer?.cancel();
+          await _clearRaguFlags();
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Ujian Anda telah diselesaikan oleh pengawas.')),
           );
@@ -409,6 +460,11 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
 
     final dijawab = _soals.where((s) => _isSoalTerjawab(s.id)).length;
     final total = _soals.length;
+    final raguCount = _soals.where((s) => _raguSoalIds.contains(s.id)).length;
+
+    final String catatanRagu = raguCount > 0
+        ? '\n\nCatatan: Masih ada $raguCount soal bertanda Ragu-ragu. Jawaban yang sudah dipilih tetap akan tersimpan dan dinilai.'
+        : '';
 
     final konfirm = await showDialog<bool>(
       context: context,
@@ -430,11 +486,12 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
           ],
         ),
         content: Text(
-          dariTombolKeluar
-              ? 'Jika Anda keluar sekarang, seluruh jawaban ($dijawab dari $total soal) akan OTOMATIS DIKUMPULKAN dan sesi dinyatakan SELESAI.'
-              : (dijawab < total
-                  ? 'Anda baru menjawab $dijawab dari $total soal. Yakin ingin mengumpulkan ujian sekarang?'
-                  : 'Semua soal ($total) telah dijawab. Yakin ingin mengumpulkan ujian sekarang?'),
+          (dariTombolKeluar
+                  ? 'Jika Anda keluar sekarang, seluruh jawaban ($dijawab dari $total soal) akan OTOMATIS DIKUMPULKAN dan sesi dinyatakan SELESAI.'
+                  : (dijawab < total
+                      ? 'Anda baru menjawab $dijawab dari $total soal. Yakin ingin mengumpulkan ujian sekarang?'
+                      : 'Semua soal ($total) telah dijawab. Yakin ingin mengumpulkan ujian sekarang?')) +
+              catatanRagu,
           style: const TextStyle(fontSize: 13, color: secondaryText, height: 1.5),
         ),
         actions: [
@@ -482,6 +539,7 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
         ujianId: widget.ujianId,
         jawabanBatch: batch,
       );
+      await _clearRaguFlags();
       if (!mounted) return;
       if (pesan != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
@@ -507,6 +565,9 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
   }
 
   void _bukaNavigasiNomorSheet() {
+    final terjawabCount = _soals.where((s) => _isSoalTerjawab(s.id)).length;
+    final raguCount = _soals.where((s) => _raguSoalIds.contains(s.id)).length;
+
     showModalBottomSheet<void>(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -526,12 +587,23 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: darkText),
                 ),
                 Text(
-                  '${_soals.where((s) => _isSoalTerjawab(s.id)).length}/${_soals.length} Terjawab',
+                  '$terjawabCount/${_soals.length} Terjawab',
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: greenColor),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
+            // Legenda 3 Warna Status Soal
+            Wrap(
+              spacing: 14,
+              runSpacing: 6,
+              children: [
+                _buildLegendDot(greenColor, 'Terjawab'),
+                _buildLegendDot(amberColor, 'Ragu-ragu ($raguCount)'),
+                _buildLegendDot(const Color(0xFFE2E8F0), 'Belum Dijawab'),
+              ],
+            ),
+            const SizedBox(height: 14),
             Flexible(
               child: GridView.builder(
                 shrinkWrap: true,
@@ -544,8 +616,15 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
                 itemCount: _soals.length,
                 itemBuilder: (_, idx) {
                   final s = _soals[idx];
+                  final isRagu = _raguSoalIds.contains(s.id);
                   final answered = _isSoalTerjawab(s.id);
                   final active = idx == _currentIndex;
+
+                  final Color bgColor = isRagu
+                      ? amberColor
+                      : (answered ? greenColor : const Color(0xFFF1F5F9));
+                  final Color textColor = (isRagu || answered) ? Colors.white : darkText;
+
                   return InkWell(
                     onTap: () {
                       Navigator.pop(ctx);
@@ -555,7 +634,7 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
                     child: Container(
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: answered ? greenColor : const Color(0xFFF1F5F9),
+                        color: bgColor,
                         borderRadius: BorderRadius.circular(12),
                         border: active ? Border.all(color: primaryBlue, width: 2.5) : null,
                       ),
@@ -563,7 +642,7 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
                         '${idx + 1}',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
-                          color: answered ? Colors.white : darkText,
+                          color: textColor,
                         ),
                       ),
                     ),
@@ -574,6 +653,24 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildLegendDot(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+        ),
+        const SizedBox(width: 5),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: secondaryText),
+        ),
+      ],
     );
   }
 
@@ -848,6 +945,7 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
     final saved = _answers[soal.id];
     final selectedMulti = saved is List ? saved.map((e) => e.toString()).toList() : <String>[];
     final imageUrl = ApiConfig.publicAssetUrl(soal.gambar);
+    final isRagu = _raguSoalIds.contains(soal.id);
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 14, 16, 0),
@@ -881,6 +979,26 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
                   style: const TextStyle(color: Color(0xFF0874AD), fontSize: 12, fontWeight: FontWeight.w800),
                 ),
               ),
+              if (isRagu)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF3C7),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: amberColor),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.flag_rounded, size: 13, color: Color(0xFFB45309)),
+                      SizedBox(width: 4),
+                      Text(
+                        'Ragu-ragu',
+                        style: TextStyle(color: Color(0xFFB45309), fontSize: 11.5, fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1045,6 +1163,8 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
 
   Widget _buildBottomAction() {
     final isLast = _currentIndex >= _soals.length - 1;
+    final soal = _currentSoal;
+    final isRagu = soal != null && _raguSoalIds.contains(soal.id);
 
     return Container(
       width: double.infinity,
@@ -1055,8 +1175,9 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
       ),
       child: Row(
         children: [
+          // Tombol Sebelumnya
           SizedBox(
-            width: 50,
+            width: 48,
             height: 48,
             child: ElevatedButton(
               onPressed: _currentIndex > 0 ? () => _pindahSoal(_currentIndex - 1) : null,
@@ -1071,7 +1192,36 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
               child: const Icon(Icons.chevron_left, size: 26),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
+
+          // Tombol Ragu-ragu
+          SizedBox(
+            height: 48,
+            child: OutlinedButton.icon(
+              onPressed: soal != null ? _toggleRaguCurrentSoal : null,
+              icon: Icon(
+                isRagu ? Icons.flag_rounded : Icons.outlined_flag_rounded,
+                size: 18,
+              ),
+              label: const Text(
+                'Ragu',
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                backgroundColor: isRagu ? amberColor : const Color(0xFFFFFBEB),
+                foregroundColor: isRagu ? Colors.white : const Color(0xFFB45309),
+                side: BorderSide(
+                  color: isRagu ? amberColor : const Color(0xFFFCD34D),
+                  width: 1.4,
+                ),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Tombol Selanjutnya / Selesai
           Expanded(
             child: SizedBox(
               height: 48,
@@ -1087,13 +1237,15 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
                       },
                 icon: Icon(
                   isLast ? Icons.check_circle_outline : Icons.arrow_forward_rounded,
-                  size: 20,
+                  size: 19,
                 ),
                 label: Text(
                   _isSubmitting
                       ? 'Mengumpulkan...'
-                      : (isLast ? 'Selesai & Kumpulkan' : 'Soal Selanjutnya'),
-                  style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800),
+                      : (isLast ? 'Selesai & Kumpul' : 'Selanjutnya'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                 ),
                 style: ElevatedButton.styleFrom(
                   elevation: 0,
