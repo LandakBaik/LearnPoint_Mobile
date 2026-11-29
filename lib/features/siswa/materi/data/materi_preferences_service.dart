@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Model sederhana untuk data materi yang terakhir dibaca siswa.
@@ -62,6 +63,13 @@ class MateriPreferencesService {
   static const String _keyLastReadTitle = 'materi_last_read_title';
   static const String _keyLastReadSubject = 'materi_last_read_subject';
 
+  /// Notifier reaktif agar kartu "LANJUTKAN BELAJAR" di Dashboard langsung
+  /// terupdate otomatis setiap kali siswa membuka materi baru atau menyelesaikan materi.
+  static final ValueNotifier<LastReadMateri?> lastReadNotifier =
+      ValueNotifier<LastReadMateri?>(null);
+  static final ValueNotifier<bool> lastReadCompletedNotifier =
+      ValueNotifier<bool>(false);
+
   /// Membuat key unik materi.
   /// Prioritas menggunakan ID Materi database agar kebal terhadap perubahan nama/judul.
   /// Jika ID bernilai null (misal offline/fallback), fallback ke subject_title.
@@ -111,6 +119,10 @@ class MateriPreferencesService {
     // Tetap simpan string title & subject untuk backward-compatibility
     await prefs.setString(_keyLastReadTitle, title);
     await prefs.setString(_keyLastReadSubject, subject);
+
+    final completed = await isCompleted(id: id, subject: subject, title: title);
+    lastReadCompletedNotifier.value = completed;
+    lastReadNotifier.value = lastRead;
   }
 
   static Future<int> getLastSubBab({
@@ -131,27 +143,42 @@ class MateriPreferencesService {
   /// Mengambil data materi terakhir yang dibuka siswa (untuk Dashboard Siswa).
   static Future<LastReadMateri?> getLastRead() async {
     final prefs = await SharedPreferences.getInstance();
+    LastReadMateri? resolved;
     final rawJson = prefs.getString(_keyLastReadData);
     if (rawJson != null && rawJson.isNotEmpty) {
       try {
         final decoded = jsonDecode(rawJson);
         if (decoded is Map<String, dynamic>) {
-          return LastReadMateri.fromJson(decoded);
+          resolved = LastReadMateri.fromJson(decoded);
         }
       } catch (_) {}
     }
 
     // Fallback jika hanya ada data title & subject lama
-    final title = prefs.getString(_keyLastReadTitle);
-    final subject = prefs.getString(_keyLastReadSubject);
-    if (title != null && title.isNotEmpty) {
-      return LastReadMateri(
-        title: title,
-        subject: subject ?? 'Materi Pembelajaran',
-        updatedAt: DateTime.now(),
-      );
+    if (resolved == null) {
+      final title = prefs.getString(_keyLastReadTitle);
+      final subject = prefs.getString(_keyLastReadSubject);
+      if (title != null && title.isNotEmpty) {
+        resolved = LastReadMateri(
+          title: title,
+          subject: subject ?? 'Materi Pembelajaran',
+          updatedAt: DateTime.now(),
+        );
+      }
     }
-    return null;
+
+    if (resolved != null) {
+      final completed = await isCompleted(
+        id: resolved.id,
+        subject: resolved.subject,
+        title: resolved.title,
+      );
+      lastReadCompletedNotifier.value = completed;
+    } else {
+      lastReadCompletedNotifier.value = false;
+    }
+    lastReadNotifier.value = resolved;
+    return resolved;
   }
 
   // =========================================================
@@ -195,6 +222,17 @@ class MateriPreferencesService {
     }
 
     await prefs.setStringList(_keyCompletedList, completedList);
+    final currentLast = lastReadNotifier.value;
+    if (currentLast != null) {
+      final lastKey = resolveKey(
+        id: currentLast.id,
+        subject: currentLast.subject,
+        title: currentLast.title,
+      );
+      if (lastKey == itemKey || lastKey == oldKey) {
+        lastReadCompletedNotifier.value = newState;
+      }
+    }
     return newState;
   }
 
