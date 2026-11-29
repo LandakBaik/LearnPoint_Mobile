@@ -24,14 +24,26 @@ class QuizOptionCardWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isSelected = selectedOptionIndex == index;
-    final bool isCorrectOption = index == correctIndex;
+    final bool hasLocalKey = correctIndex >= 0;
+    final bool isCorrectOption = hasLocalKey && index == correctIndex;
 
     Color cardBg = QuizPlayColors.optionCardBg;
     Color borderColor = QuizPlayColors.inkOutline;
     Widget? trailingStatus;
 
     if (isAnswerLocked) {
-      if (isCorrectOption) {
+      if (!hasLocalKey) {
+        // Mode API (koreksi di server saat submit): tampilkan status "Terkunci" warna kuning emas
+        if (isSelected) {
+          cardBg = const Color(0xFF473718);
+          borderColor = const Color(0xFFFACC15);
+          trailingStatus = const Icon(
+            Icons.lock_clock_rounded,
+            color: Color(0xFFFACC15),
+            size: 21,
+          );
+        }
+      } else if (isCorrectOption) {
         cardBg = const Color(0xFF1F4B38);
         borderColor = const Color(0xFF4ADE80);
         trailingStatus = const Icon(

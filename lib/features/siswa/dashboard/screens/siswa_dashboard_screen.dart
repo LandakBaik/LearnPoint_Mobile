@@ -340,9 +340,23 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // 1. Header & Hero Area
-            ValueListenableBuilder<BannerItemModel?>(
-              valueListenable: GachaService.activeBannerNotifier,
-              builder: (context, activeBanner, _) {
+            ListenableBuilder(
+              listenable: Listenable.merge([
+                GachaService.activeBannerNotifier,
+                MateriPreferencesService.lastReadNotifier,
+                MateriPreferencesService.lastReadCompletedNotifier,
+              ]),
+              builder: (context, _) {
+                final activeBanner = GachaService.activeBannerNotifier.value;
+                final lastRead =
+                    MateriPreferencesService.lastReadNotifier.value ??
+                    _lastReadMateri;
+                final isLastCompleted =
+                    MateriPreferencesService.lastReadCompletedNotifier.value;
+                final double continueProgress = lastRead == null
+                    ? 0.1
+                    : (isLastCompleted ? 1.0 : 0.5);
+
                 return HeroBannerWidget(
                   profile: context.watch<ProfileProvider>().currentProfile,
                   activeBanner: activeBanner,
@@ -356,29 +370,30 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
                       ),
                     );
                   },
-                  continueSubject: _lastReadMateri?.subject,
-                  continueTitle: _lastReadMateri?.title,
+                  continueSubject: lastRead?.subject,
+                  continueTitle: lastRead?.title,
+                  continueProgress: continueProgress,
                   onContinueTap: () async {
-                    if (_lastReadMateri != null) {
+                    if (lastRead != null) {
                       MateriItemModel? itemModel;
 
-                      if (_lastReadMateri!.id != null) {
+                      if (lastRead.id != null) {
                         itemModel = MateriItemModel(
-                          id: _lastReadMateri!.id!,
-                          judul: _lastReadMateri!.title,
-                          deskripsi: _lastReadMateri!.deskripsi,
-                          urlYoutube: _lastReadMateri!.urlYoutube,
-                          fileMateri: _lastReadMateri!.fileMateri,
-                          fileUrl: _lastReadMateri!.fileUrl,
-                          guru: _lastReadMateri!.guru,
+                          id: lastRead.id!,
+                          judul: lastRead.title,
+                          deskripsi: lastRead.deskripsi,
+                          urlYoutube: lastRead.urlYoutube,
+                          fileMateri: lastRead.fileMateri,
+                          fileUrl: lastRead.fileUrl,
+                          guru: lastRead.guru,
                         );
                       }
 
                       await Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => DetailMateriPage(
-                            title: _lastReadMateri!.title,
-                            subject: _lastReadMateri!.subject,
+                            title: lastRead.title,
+                            subject: lastRead.subject,
                             duration: '15 Menit',
                             materiItem: itemModel,
                           ),

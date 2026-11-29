@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lottie/lottie.dart';
+
+import 'package:learnpoint_mobile/core/utils/dot_lottie_decoder.dart';
+
+const String _inventoryLoadingLottieAsset =
+    'assets/lottie/loading_bintang.lottie';
 
 /// Kartu showcase kosong saat tidak ada item / banner yang dipilih.
 class InventoryEmptyShowcaseWidget extends StatelessWidget {
@@ -87,15 +93,22 @@ class InventoryLoadingStateWidget extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const SizedBox(
-            width: 34,
-            height: 34,
-            child: CircularProgressIndicator(
-              strokeWidth: 3,
-              color: Color(0xFF38BDF8),
+          SizedBox(
+            width: 110,
+            height: 110,
+            child: Lottie.asset(
+              _inventoryLoadingLottieAsset,
+              decoder: decodeDotLottie,
+              repeat: true,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.auto_awesome_rounded,
+                size: 64,
+                color: Color(0xFF38BDF8),
+              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(
             'Menyinkronkan inventori antariksa...',
             style: GoogleFonts.plusJakartaSans(

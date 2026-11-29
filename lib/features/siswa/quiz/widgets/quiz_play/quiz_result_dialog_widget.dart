@@ -7,6 +7,8 @@ class QuizResultDialogWidget extends StatelessWidget {
   final int correctCount;
   final int totalQuestions;
   final int gemsScore;
+  final int? earnedStars;
+  final double? finalNilai;
   final VoidCallback onRetry;
   final VoidCallback onFinish;
 
@@ -16,18 +18,25 @@ class QuizResultDialogWidget extends StatelessWidget {
     required this.correctCount,
     required this.totalQuestions,
     required this.gemsScore,
+    this.earnedStars,
+    this.finalNilai,
     required this.onRetry,
     required this.onFinish,
   });
 
   @override
   Widget build(BuildContext context) {
-    final accuracy = (correctCount / totalQuestions * 100).round();
-    final stars = accuracy >= 80
-        ? 3
-        : accuracy >= 50
-            ? 2
-            : 1;
+    final safeTotal = totalQuestions > 0 ? totalQuestions : 1;
+    final accuracy = finalNilai != null
+        ? finalNilai!.round()
+        : (correctCount / safeTotal * 100).round();
+    final stars = earnedStars != null
+        ? earnedStars!.clamp(0, 3)
+        : (accuracy >= 80
+              ? 3
+              : accuracy >= 50
+                  ? 2
+                  : (correctCount > 0 ? 1 : 0));
 
     return Dialog(
       backgroundColor: Colors.transparent,

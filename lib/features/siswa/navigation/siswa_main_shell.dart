@@ -58,7 +58,16 @@ class _BottomNavSiswaState extends State<BottomNavSiswa>
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
-      body: IndexedStack(index: _currentIndex, children: _pages),
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [
+          for (int i = 0; i < _pages.length; i++)
+            TickerMode(
+              enabled: _currentIndex == i,
+              child: _pages[i],
+            ),
+        ],
+      ),
       bottomNavigationBar: BottomNav(
         currentIndex: _currentIndex,
         onTap: (index) {
