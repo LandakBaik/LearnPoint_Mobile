@@ -36,6 +36,9 @@ class MateriListSectionWidget extends StatefulWidget {
 }
 
 class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
+  static const Color _primaryBlue = Color(0xFF2563EB);
+  static const Color _lightBlueBg = Color(0xFFEFF6FF);
+
   _MateriFilterType _activeFilter = _MateriFilterType.semua;
 
   bool _isItemCompleted(MateriItemModel item) {
@@ -155,14 +158,14 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF3EEFF),
+                    color: _lightBlueBg,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Icon(
                     _activeFilter == _MateriFilterType.disimpan
                         ? Icons.bookmark_border_rounded
                         : Icons.task_alt_rounded,
-                    color: const Color(0xFF7B4AE2),
+                    color: _primaryBlue,
                     size: 26,
                   ),
                 ),
@@ -252,12 +255,12 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                               width: 44,
                               height: 44,
                               decoration: BoxDecoration(
-                                color: const Color(0xFFF3EEFF),
+                                color: _lightBlueBg,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Icon(
                                 Icons.menu_book_rounded,
-                                color: Color(0xFF7B4AE2),
+                                color: _primaryBlue,
                                 size: 22,
                               ),
                             ),
@@ -296,12 +299,12 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                               Container(
                                 padding: const EdgeInsets.all(6),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF3EEFF),
+                                  color: _lightBlueBg,
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: const Icon(
                                   Icons.bookmark_rounded,
-                                  color: Color(0xFF7B4AE2),
+                                  color: _primaryBlue,
                                   size: 16,
                                 ),
                               ),
@@ -343,7 +346,7 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                                   vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFECFDF5),
+                                  color: const Color(0xFFE0F2FE),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
@@ -351,7 +354,7 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                                   style: GoogleFonts.plusJakartaSans(
                                     fontSize: 11.5,
                                     fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF059669),
+                                    color: const Color(0xFF0284C7),
                                   ),
                                 ),
                               )
@@ -374,7 +377,7 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                             minHeight: 5,
                             backgroundColor: const Color(0xFFF1F5F9),
                             valueColor: const AlwaysStoppedAnimation<Color>(
-                              Color(0xFF7B4AE2),
+                              _primaryBlue,
                             ),
                           ),
                         ),
@@ -406,17 +409,15 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF7B4AE2) : Colors.white,
+          color: isSelected ? _primaryBlue : Colors.white,
           borderRadius: BorderRadius.circular(99),
           border: Border.all(
-            color: isSelected
-                ? const Color(0xFF7B4AE2)
-                : const Color(0xFFE2E8F0),
+            color: isSelected ? _primaryBlue : const Color(0xFFE2E8F0),
           ),
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: const Color(0xFF7B4AE2).withValues(alpha: 0.22),
+                    color: _primaryBlue.withValues(alpha: 0.22),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),

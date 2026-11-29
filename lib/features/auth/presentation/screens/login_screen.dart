@@ -7,6 +7,7 @@ import 'package:learnpoint_mobile/features/auth/data/auth_service.dart';
 import 'package:learnpoint_mobile/core/services/storage_service.dart';
 import 'package:learnpoint_mobile/features/siswa/navigation/siswa_main_shell.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
 import 'package:learnpoint_mobile/core/widgets/inverted_top_curve_clipper.dart';
 
 class Login extends StatefulWidget {
@@ -79,6 +80,7 @@ class _LoginState extends State<Login> {
         final user = result.user;
         if (user != null) {
           context.read<ProfileProvider>().seedFromUser(user);
+          context.read<NotificationProvider>().refreshUnreadCount();
         }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -164,13 +166,20 @@ class _LoginState extends State<Login> {
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
               ),
             ),
             const SizedBox(height: 10),
             const Text(
               '• Emulator: http://10.0.2.2:8000/api\n• HP Fisik: http://<IP_KOMPUTER>:8000/api\n• Web/Desktop: http://127.0.0.1:8000/api',
-              style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8), height: 1.4),
+              style: TextStyle(
+                fontSize: 11,
+                color: Color(0xFF94A3B8),
+                height: 1.4,
+              ),
             ),
           ],
         ),
@@ -193,7 +202,9 @@ class _LoginState extends State<Login> {
             style: ElevatedButton.styleFrom(
               backgroundColor: _bluePrimary,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
             ),
             onPressed: () {
               final newUrl = urlController.text.trim();
@@ -273,7 +284,9 @@ class _LoginState extends State<Login> {
 
   @override
   Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final viewPaddingBottom = MediaQuery.viewPaddingOf(context).bottom;
+    final cardWidth = screenWidth.clamp(0.0, 720.0);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -287,125 +300,114 @@ class _LoginState extends State<Login> {
         backgroundColor: _blueGradientStart,
         body: SafeArea(
           bottom: false,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final cardWidth = constraints.maxWidth.clamp(0.0, 720.0);
-
-              return Center(
-                child: SizedBox(
-                  width: cardWidth,
-                  child: SingleChildScrollView(
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: constraints.maxHeight,
-                      ),
-                      child: IntrinsicHeight(
-                        child: Column(
-                          children: [
-                            // Top Section / Header
-                            Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 20,
-                              ),
-                              child: Column(
+          child: Center(
+            child: SizedBox(
+              width: cardWidth,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Column(
+                      children: [
+                        // Top Section / Header
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 20,
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.arrow_back,
-                                          color: Colors.white,
-                                        ),
-                                        onPressed: () {},
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.settings_outlined,
-                                          color: Colors.white,
-                                          size: 22,
-                                        ),
-                                        tooltip: 'Pengaturan API URL',
-                                        onPressed: _showServerSettings,
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Container(
-                                    width: 68,
-                                    height: 68,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: 0.2,
-                                      ),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: const Icon(
-                                      Icons.school_outlined,
-                                      size: 34,
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.settings_outlined,
                                       color: Colors.white,
+                                      size: 22,
                                     ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  const Text(
-                                    'LearnPoint',
-                                    style: TextStyle(
-                                      fontSize: 24,
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  const Text(
-                                    'Login to continue',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 14),
-                                  const Text(
-                                    'Aplikasi E-Learning resmi untuk mendukung\nproses pembelajaran digital siswa-siswi SMPN\n14 Jember.',
-                                    textAlign: TextAlign.center,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      height: 1.4,
-                                      color: Colors.white70,
-                                    ),
+                                    tooltip: 'Pengaturan API URL',
+                                    onPressed: _showServerSettings,
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
                                   ),
                                 ],
                               ),
-                            ),
-                            const SizedBox(height: 10),
+                              const SizedBox(height: 16),
+                              Container(
+                                width: 68,
+                                height: 68,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.2),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.school_outlined,
+                                  size: 34,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              const Text(
+                                'LearnPoint',
+                                style: TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              const Text(
+                                'Login to continue',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+                              const Text(
+                                'Aplikasi E-Learning resmi untuk mendukung\nproses pembelajaran digital siswa-siswi SMPN\n14 Jember.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  height: 1.4,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
 
-                            // Form Section (Card White)
-                            Expanded(
-                              child: ClipPath(
-                                clipper: InvertedTopCurveClipper(),
-                                child: Container(
-                                  width: double.infinity,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.only(
-                                      topLeft: Radius.circular(32),
-                                      topRight: Radius.circular(32),
+                        // Form Section (Card White) - ClipPath dipisah ke strip
+                        // dekoratif berukuran tetap agar tidak di-clip ulang tiap frame keyboard.
+                        Stack(
+                          children: [
+                            const Positioned.fill(
+                              top: 30,
+                              child: ColoredBox(color: Colors.white),
+                            ),
+                            Column(
+                              children: [
+                                RepaintBoundary(
+                                  child: ClipPath(
+                                    clipper: const InvertedTopCurveClipper(),
+                                    child: Container(
+                                      height: 32,
+                                      width: double.infinity,
+                                      decoration: const BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.only(
+                                          topLeft: Radius.circular(32),
+                                          topRight: Radius.circular(32),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                  padding:
-                                      const EdgeInsets.fromLTRB(
-                                        24,
-                                        32,
-                                        24,
-                                        24,
-                                      ).copyWith(
-                                        bottom:
-                                            24 + mediaQuery.viewPadding.bottom,
-                                      ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 24,
+                                  ),
                                   child: Form(
                                     key: _formKey,
                                     child: Column(
@@ -524,118 +526,72 @@ class _LoginState extends State<Login> {
                                                   ),
                                           ),
                                         ),
-                                        const SizedBox(height: 24),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Divider(
-                                                color: Colors.grey.shade200,
-                                              ),
-                                            ),
-                                            const Padding(
-                                              padding: EdgeInsets.symmetric(
-                                                horizontal: 12,
-                                              ),
-                                              child: Text(
-                                                'or continue with',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: _mutedGrey,
-                                                ),
-                                              ),
-                                            ),
-                                            Expanded(
-                                              child: Divider(
-                                                color: Colors.grey.shade200,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
+                                        const SizedBox(height: 28),
+                                        const Divider(color: Color(0xFFE5E7EB)),
                                         const SizedBox(height: 20),
-                                        SizedBox(
-                                          width: double.infinity,
-                                          height: 48,
-                                          child: OutlinedButton(
-                                            onPressed: _isLoading
-                                                ? null
-                                                : () {
-                                                    ScaffoldMessenger.of(
-                                                      context,
-                                                    ).showSnackBar(
-                                                      const SnackBar(
-                                                        content: Text(
-                                                          'Login Google belum tersedia.',
-                                                        ),
-                                                        behavior:
-                                                            SnackBarBehavior
-                                                                .floating,
-                                                      ),
-                                                    );
-                                                  },
-                                            style: OutlinedButton.styleFrom(
-                                              side: BorderSide(
-                                                color: Colors.grey.shade200,
+                                        const Padding(
+                                          padding: EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          child: Text.rich(
+                                            TextSpan(
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                height: 1.6,
+                                                color: Color(0xFF64748B),
                                               ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(24),
-                                              ),
-                                            ),
-                                            child: Row(
-                                              mainAxisAlignment:
-                                                  MainAxisAlignment.center,
                                               children: [
-                                                Image.asset(
-                                                  'assets/images/google_logo.png',
-                                                  height: 18,
-                                                  width: 18,
-                                                  errorBuilder:
-                                                      (
-                                                        context,
-                                                        error,
-                                                        stackTrace,
-                                                      ) => const Icon(
-                                                        Icons.g_mobiledata,
-                                                        size: 22,
-                                                      ),
+                                                TextSpan(
+                                                  text: 'Belum memiliki akun? ',
                                                 ),
-                                                const SizedBox(width: 8),
-                                                const Text(
-                                                  'Continue with Google',
+                                                TextSpan(
+                                                  text:
+                                                      'Hubungi Administrator Sekolah / Tata Usaha.',
                                                   style: TextStyle(
-                                                    fontSize: 13,
+                                                    color: Color(0xFF1E293B),
                                                     fontWeight: FontWeight.w600,
-                                                    color: Color(0xFF334155),
                                                   ),
                                                 ),
                                               ],
                                             ),
-                                          ),
-                                        ),
-                                        const Spacer(),
-                                        const SizedBox(height: 24),
-                                        const Text(
-                                          '© 2024 LearnPoint • SMPN 14 Jember. All rights reserved.',
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            color: _mutedGrey,
+                                            textAlign: TextAlign.center,
                                           ),
                                         ),
                                       ],
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
                           ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      color: Colors.white,
+                      alignment: Alignment.bottomCenter,
+                      padding: EdgeInsets.fromLTRB(
+                        24,
+                        24,
+                        24,
+                        24 + viewPaddingBottom,
+                      ),
+                      child: const Text(
+                        '© 2024 LearnPoint • SMPN 14 Jember. All rights reserved.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: _mutedGrey,
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
-            },
+                ],
+              ),
+            ),
           ),
         ),
       ),

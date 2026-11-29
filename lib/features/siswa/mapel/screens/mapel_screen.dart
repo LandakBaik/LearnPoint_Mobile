@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/screens/notifikasi_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/dashboard_header_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/mapel/screens/detail_mapel_screen.dart';
@@ -45,6 +46,27 @@ class _MapelScreenState extends State<MapelScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleRefresh() async {
+    await Future.wait([
+      _loadDaftarMapel(),
+      _refreshHeaderProviders(),
+    ]);
+  }
+
+  Future<void> _refreshHeaderProviders() async {
+    try {
+      await context.read<ProfileProvider>().fetchProfile();
+    } on ProviderNotFoundException {
+      // Abaikan jika provider tidak tersedia pada tree widget.
+    }
+    if (!mounted) return;
+    try {
+      await context.read<NotificationProvider>().refreshUnreadCount();
+    } on ProviderNotFoundException {
+      // Abaikan jika provider tidak tersedia pada tree widget.
+    }
   }
 
   Future<void> _loadDaftarMapel() async {
@@ -228,14 +250,15 @@ class _MapelScreenState extends State<MapelScreen> {
     final filtered = _filteredMapel;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: const Color(0xFFF8FAFC),
       body: Column(
         children: [
           _buildHeader(context, studentName, textScale),
           const SizedBox(height: 36),
           Expanded(
             child: RefreshIndicator(
-              onRefresh: _loadDaftarMapel,
+              color: const Color(0xFF2563EB),
+              onRefresh: _handleRefresh,
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final horizontalPadding =
@@ -343,6 +366,9 @@ class _MapelScreenState extends State<MapelScreen> {
     String studentName,
     double textScale,
   ) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPadding = screenWidth < 360 ? 14.0 : 20.0;
+
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -351,9 +377,9 @@ class _MapelScreenState extends State<MapelScreen> {
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(0xFF7B4AE2),
-                Color(0xFF6D3CE0),
-                Color(0xFF8154E8),
+                Color(0xFF1E3A8A),
+                Color(0xFF1D4ED8),
+                Color(0xFF2563EB),
               ],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -406,17 +432,22 @@ class _MapelScreenState extends State<MapelScreen> {
           ),
         ),
         Positioned(
-          left: 20,
-          right: 20,
+          left: horizontalPadding,
+          right: horizontalPadding,
           bottom: -26,
           child: Container(
             height: 52,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: const Color(0xFFE2E8F0).withValues(alpha: 0.9),
+                width: 1,
+              ),
               boxShadow: [
                 BoxShadow(
-                  color: const Color(0xFF1E1B4B).withValues(alpha: 0.08),
+                  color: const Color(0xFF1D4ED8).withValues(alpha: 0.08),
                   blurRadius: 18,
                   offset: const Offset(0, 6),
                 ),
@@ -424,6 +455,8 @@ class _MapelScreenState extends State<MapelScreen> {
             ),
             child: TextField(
               controller: _searchController,
+              textAlignVertical: TextAlignVertical.center,
+              cursorColor: const Color(0xFF2563EB),
               onChanged: (value) {
                 setState(() {
                   _searchQuery = value;
@@ -433,18 +466,25 @@ class _MapelScreenState extends State<MapelScreen> {
                 fontSize: 14 * textScale,
                 fontWeight: FontWeight.w600,
                 color: const Color(0xFF0F172A),
+                height: 1.2,
               ),
               decoration: InputDecoration(
+                isDense: true,
                 hintText: 'Cari mata pelajaran atau guru...',
                 hintStyle: GoogleFonts.plusJakartaSans(
                   fontSize: 13.5 * textScale,
                   fontWeight: FontWeight.w500,
                   color: const Color(0xFF94A3B8),
+                  height: 1.2,
                 ),
                 prefixIcon: const Icon(
                   Icons.search_rounded,
-                  color: Color(0xFF7B4AE2),
+                  color: Color(0xFF2563EB),
                   size: 22,
+                ),
+                prefixIconConstraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 52,
                 ),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
@@ -454,6 +494,11 @@ class _MapelScreenState extends State<MapelScreen> {
                             _searchQuery = '';
                           });
                         },
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(
+                          minWidth: 48,
+                          minHeight: 52,
+                        ),
                         icon: const Icon(
                           Icons.close_rounded,
                           color: Color(0xFF94A3B8),
@@ -461,10 +506,13 @@ class _MapelScreenState extends State<MapelScreen> {
                         ),
                       )
                     : null,
+                suffixIconConstraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 52,
+                ),
                 border: InputBorder.none,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 15,
                 ),
               ),
             ),

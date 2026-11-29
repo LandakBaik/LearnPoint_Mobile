@@ -23,9 +23,9 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [
-            Color(0xFF7B4AE2),
-            Color(0xFF6D3CE0),
-            Color(0xFF8154E8),
+            Color(0xFF1E3A8A),
+            Color(0xFF1D4ED8),
+            Color(0xFF2563EB),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
