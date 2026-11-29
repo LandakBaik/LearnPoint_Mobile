@@ -415,6 +415,7 @@ class _MapelMenuSectionWidgetState extends State<MapelMenuSectionWidget> {
       subjectName: widget.subjectName,
       materiList: apiMateriList,
       completedKeys: completedKeys,
+      bookmarkedKeys: bookmarkedKeys,
       isLoading: isLoadingApi,
       errorMessage: apiErrorMessage,
       onRetry: _loadMateriFromApi,

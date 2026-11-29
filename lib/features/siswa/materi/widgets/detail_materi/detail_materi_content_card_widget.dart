@@ -26,42 +26,7 @@ class DetailMateriContentCardWidget extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              DetailMateriColors.sectionTitle('DESKRIPSI MATERI'),
-              if (publishedLabel != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: DetailMateriColors.lightPurple,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.calendar_today_rounded,
-                        size: 11,
-                        color: DetailMateriColors.primaryPurple,
-                      ),
-                      const SizedBox(width: 5),
-                      Text(
-                        publishedLabel!,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: DetailMateriColors.primaryPurple,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
+          DetailMateriColors.sectionTitle('DESKRIPSI MATERI'),
           const SizedBox(height: 12),
           const Divider(color: Color(0xFFF1F5F9)),
           const SizedBox(height: 12),

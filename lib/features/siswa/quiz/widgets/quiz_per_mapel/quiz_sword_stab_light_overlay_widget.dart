@@ -1,5 +1,11 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:lottie/lottie.dart';
+
+import 'package:learnpoint_mobile/core/utils/dot_lottie_decoder.dart';
+
+/// Animasi loading bintang (format dotLottie / .lottie) seperti transisi Quiz -> QuizPerMapel.
+const String _stabLoadingLottieAsset = 'assets/lottie/loading_bintang.lottie';
 
 /// Widget overlay efek meredup & menggelap dari titik tusukan pedang
 /// yang langsung berubah menjadi layar loading gelap sebelum masuk ke QuizLevel.
@@ -26,7 +32,7 @@ class QuizSwordStabLightOverlayWidget extends StatelessWidget {
     // lalu 0.72..1.0 menampilkan layar loading di atas layar gelap.
     final darkT = ((progress - 0.40) / 0.32).clamp(0.0, 1.0);
     final curvedDark = Curves.easeOutCubic.transform(darkT);
-    final loadingOpacity = ((progress - 0.58) / 0.25).clamp(0.0, 1.0);
+    final loadingOpacity = ((progress - 0.56) / 0.25).clamp(0.0, 1.0);
 
     return IgnorePointer(
       child: LayoutBuilder(
@@ -82,7 +88,7 @@ class QuizSwordStabLightOverlayWidget extends StatelessWidget {
                 )!.withValues(alpha: fullScreenDimOpacity),
               ),
 
-              // 3. Layar Loading saat layar sudah gelap (tanpa slide)
+              // 3. Layar Loading Bintang saat layar sudah gelap (tanpa slide)
               if (loadingOpacity > 0)
                 Opacity(
                   opacity: loadingOpacity,
@@ -91,13 +97,18 @@ class QuizSwordStabLightOverlayWidget extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         SizedBox(
-                          width: 46,
-                          height: 46,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3.2,
-                            color: const Color(0xFF67E8F9),
-                            backgroundColor:
-                                Colors.white.withValues(alpha: 0.12),
+                          width: 140,
+                          height: 140,
+                          child: Lottie.asset(
+                            _stabLoadingLottieAsset,
+                            decoder: decodeDotLottie,
+                            repeat: true,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, _, _) => const Icon(
+                              Icons.star_rounded,
+                              size: 96,
+                              color: Colors.white70,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -107,20 +118,34 @@ class QuizSwordStabLightOverlayWidget extends StatelessWidget {
                               : 'Memuat Peta Petualangan...',
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                            fontSize: 15,
+                            fontSize: 16,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
-                            letterSpacing: 0.6,
+                            letterSpacing: 0.5,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 12),
+                        const SizedBox(
+                          width: 150,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.all(Radius.circular(8)),
+                            child: LinearProgressIndicator(
+                              minHeight: 5,
+                              backgroundColor: Colors.white24,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
                         Text(
-                          'Menyiapkan level kuis',
+                          'Menyiapkan level kuis...',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w500,
-                            color: Colors.white.withValues(alpha: 0.62),
+                            color: Colors.white.withValues(alpha: 0.72),
                           ),
                         ),
                       ],

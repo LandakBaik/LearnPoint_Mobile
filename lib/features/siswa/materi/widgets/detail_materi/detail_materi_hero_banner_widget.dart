@@ -22,7 +22,11 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF6336ED), Color(0xFF4338CA)],
+          colors: [
+            Color(0xFF7B4AE2),
+            Color(0xFF6D3CE0),
+            Color(0xFF8154E8),
+          ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -42,7 +46,7 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
             child: Image.network(
               'https://images.unsplash.com/photo-1509228468518-180dd4864904?auto=format&fit=crop&w=1200&q=80',
               fit: BoxFit.cover,
-              opacity: const AlwaysStoppedAnimation(0.18),
+              opacity: const AlwaysStoppedAnimation(0.16),
               errorBuilder: (context, error, stackTrace) => const SizedBox(),
             ),
           ),
@@ -51,7 +55,9 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -71,19 +77,21 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
                             color: Colors.white,
                           ),
                           const SizedBox(width: 6),
-                          Text(
-                            subject.toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: 0.6,
+                          Flexible(
+                            child: Text(
+                              subject.toUpperCase(),
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                                letterSpacing: 0.6,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
                     if (publishedLabel != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
@@ -114,8 +122,7 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
                           ],
                         ),
                       ),
-                    if (isDownloaded) ...[
-                      const SizedBox(width: 8),
+                    if (isDownloaded)
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
@@ -152,7 +159,6 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
                           ],
                         ),
                       ),
-                    ],
                   ],
                 ),
                 const SizedBox(height: 14),

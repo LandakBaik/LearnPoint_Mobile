@@ -626,8 +626,12 @@ class _GachaState extends State<Gacha> {
           fit: StackFit.expand,
           children: [
             // 1. Background Parallax Gacha (Tanpa efek goyang/wavy)
-            const Positioned.fill(
-              child: _GachaParallaxBackground(),
+            //    Ticker di-pause otomatis ketika overlay video pull sedang berjalan
+            Positioned.fill(
+              child: TickerMode(
+                enabled: !_isPulling,
+                child: const _GachaParallaxBackground(),
+              ),
             ),
 
             // 2. Top Bar: Back Button (kiri), Info Panduan & Koin Badge (kanan)
@@ -879,15 +883,21 @@ class _GachaState extends State<Gacha> {
                 // Aset pembungkus tombol: animasi Lottie `gacha_portal.json`
                 // Untuk 10x diputar 90 derajat (quarterTurns: 1)
                 Positioned.fill(
-                  child: RotatedBox(
-                    quarterTurns: isMultiPull ? 1 : 0,
-                    child: Lottie.asset(
-                      QuizAssets.gachaPortalLottie,
-                      repeat: true,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => Image.asset(
-                        QuizAssets.gachaOpOrb,
-                        fit: BoxFit.contain,
+                  child: RepaintBoundary(
+                    child: TickerMode(
+                      enabled: !_hideOptionsForPull,
+                      child: RotatedBox(
+                        quarterTurns: isMultiPull ? 1 : 0,
+                        child: Lottie.asset(
+                          QuizAssets.gachaPortalLottie,
+                          repeat: true,
+                          fit: BoxFit.contain,
+                          frameRate: FrameRate(30),
+                          errorBuilder: (_, _, _) => Image.asset(
+                            QuizAssets.gachaOpOrb,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -1034,126 +1044,161 @@ class _GachaParallaxBackgroundState extends State<_GachaParallaxBackground>
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final int targetCacheWidth =
+        (screenWidth * dpr).round().clamp(360, 1440);
 
-    return ClipRect(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          // 1. Background Utama Gacha
-          Image.asset(
-            QuizAssets.gachaMainBg,
-            fit: BoxFit.fill,
-            alignment: Alignment.center,
-          ),
-
-          // 2. Layer Spiral Angin Gacha (Efek gelombang opacity mengalir seperti di Lobby)
-          AnimatedBuilder(
-            animation: _twinkleSweepAnimation,
-            builder: (context, spiralChild) {
-              return ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) {
-                  return LinearGradient(
-                    begin: Alignment(_twinkleSweepAnimation.value - 1.0, -0.2),
-                    end: Alignment(_twinkleSweepAnimation.value + 1.0, 0.2),
-                    tileMode: TileMode.repeated,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.28),
-                      Colors.white,
-                      Colors.white.withValues(alpha: 0.40),
-                      Colors.white,
-                      Colors.white.withValues(alpha: 0.28),
-                    ],
-                    stops: const [0.0, 0.25, 0.5, 0.75, 1.0],
-                  ).createShader(rect);
-                },
-                child: spiralChild,
-              );
-            },
-            child: Image.asset(
-              QuizAssets.gachaSpiral,
+    return RepaintBoundary(
+      child: ClipRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            // 1. Background Utama Gacha
+            Image.asset(
+              QuizAssets.gachaMainBg,
               fit: BoxFit.fill,
               alignment: Alignment.center,
+              cacheWidth: targetCacheWidth,
+              filterQuality: FilterQuality.medium,
             ),
-          ),
 
-          // 3. Layer 3 Bintang Kuning Besar
-          Image.asset(
-            QuizAssets.gachaBigStars,
-            fit: BoxFit.fill,
-            alignment: Alignment.center,
-          ),
-
-          // 4. Layer Bintang Kecil (Geser pelan ke kanan & kedip berurutan dari kiri ke kanan)
-          AnimatedBuilder(
-            animation: Listenable.merge([
-              _moveRightController,
-              _twinkleSweepAnimation,
-            ]),
-            builder: (context, starChild) {
-              final dx = _moveRightController.value * screenWidth;
-
-              return ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: (rect) {
-                  return LinearGradient(
-                    begin: Alignment(_twinkleSweepAnimation.value - 1.0, 0),
-                    end: Alignment(_twinkleSweepAnimation.value + 1.0, 0),
-                    tileMode: TileMode.repeated,
-                    colors: [
-                      Colors.white.withValues(alpha: 0.15),
-                      Colors.white,
-                      Colors.white.withValues(alpha: 0.25),
-                      Colors.white,
-                      Colors.white.withValues(alpha: 0.15),
-                    ],
-                    stops: const [0.0, 0.25, 0.5, 0.75, 1.0],
-                  ).createShader(rect);
+            // 2. Layer Spiral Angin Gacha (Efek gelombang opacity mengalir seperti di Lobby)
+            RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: _twinkleSweepAnimation,
+                builder: (context, spiralChild) {
+                  return ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (rect) {
+                      return LinearGradient(
+                        begin: Alignment(
+                          _twinkleSweepAnimation.value - 1.0,
+                          -0.2,
+                        ),
+                        end: Alignment(
+                          _twinkleSweepAnimation.value + 1.0,
+                          0.2,
+                        ),
+                        tileMode: TileMode.repeated,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.28),
+                          Colors.white,
+                          Colors.white.withValues(alpha: 0.40),
+                          Colors.white,
+                          Colors.white.withValues(alpha: 0.28),
+                        ],
+                        stops: const [0.0, 0.25, 0.5, 0.75, 1.0],
+                      ).createShader(rect);
+                    },
+                    child: spiralChild,
+                  );
                 },
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Transform.translate(
-                      offset: Offset(dx, 0),
-                      child: starChild,
-                    ),
-                    Transform.translate(
-                      offset: Offset(dx - screenWidth, 0),
-                      child: starChild,
-                    ),
-                  ],
+                child: Image.asset(
+                  QuizAssets.gachaSpiral,
+                  fit: BoxFit.fill,
+                  alignment: Alignment.center,
+                  cacheWidth: targetCacheWidth,
+                  filterQuality: FilterQuality.medium,
                 ),
-              );
-            },
-            child: Image.asset(
-              QuizAssets.gachaStars,
+              ),
+            ),
+
+            // 3. Layer 3 Bintang Kuning Besar
+            Image.asset(
+              QuizAssets.gachaBigStars,
               fit: BoxFit.fill,
               alignment: Alignment.center,
+              cacheWidth: targetCacheWidth,
+              filterQuality: FilterQuality.medium,
             ),
-          ),
 
-          // 5. Layer Kabut (Mist)
-          Image.asset(
-            QuizAssets.gachaMist,
-            fit: BoxFit.fill,
-            alignment: Alignment.center,
-          ),
+            // 4. Layer Bintang Kecil (Geser pelan ke kanan & kedip berurutan dari kiri ke kanan)
+            RepaintBoundary(
+              child: AnimatedBuilder(
+                animation: Listenable.merge([
+                  _moveRightController,
+                  _twinkleSweepAnimation,
+                ]),
+                builder: (context, starChild) {
+                  final dx = _moveRightController.value * screenWidth;
 
-          // 6. Layer Lightpath Gacha (Tepat di belakang groundstars, animasi looping dari tengah ke pinggir)
-          _buildRevealingGachaLightPath(),
+                  return ShaderMask(
+                    blendMode: BlendMode.dstIn,
+                    shaderCallback: (rect) {
+                      return LinearGradient(
+                        begin: Alignment(
+                          _twinkleSweepAnimation.value - 1.0,
+                          0,
+                        ),
+                        end: Alignment(
+                          _twinkleSweepAnimation.value + 1.0,
+                          0,
+                        ),
+                        tileMode: TileMode.repeated,
+                        colors: [
+                          Colors.white.withValues(alpha: 0.15),
+                          Colors.white,
+                          Colors.white.withValues(alpha: 0.25),
+                          Colors.white,
+                          Colors.white.withValues(alpha: 0.15),
+                        ],
+                        stops: const [0.0, 0.25, 0.5, 0.75, 1.0],
+                      ).createShader(rect);
+                    },
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Transform.translate(
+                          offset: Offset(dx, 0),
+                          child: starChild,
+                        ),
+                        Transform.translate(
+                          offset: Offset(dx - screenWidth, 0),
+                          child: starChild,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+                child: Image.asset(
+                  QuizAssets.gachaStars,
+                  fit: BoxFit.fill,
+                  alignment: Alignment.center,
+                  cacheWidth: targetCacheWidth,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
+            ),
 
-          // 7. Layer Ground Stars & Light (Statis tanpa efek bergoyang)
-          Image.asset(
-            QuizAssets.gachaGroundStarsLight,
-            fit: BoxFit.fill,
-            alignment: Alignment.center,
-          ),
-        ],
+            // 5. Layer Kabut (Mist)
+            Image.asset(
+              QuizAssets.gachaMist,
+              fit: BoxFit.fill,
+              alignment: Alignment.center,
+              cacheWidth: targetCacheWidth,
+              filterQuality: FilterQuality.medium,
+            ),
+
+            // 6. Layer Lightpath Gacha (Tepat di belakang groundstars, animasi masuk dari tengah ke pinggir)
+            RepaintBoundary(
+              child: _buildRevealingGachaLightPath(targetCacheWidth),
+            ),
+
+            // 7. Layer Ground Stars & Light (Statis tanpa efek bergoyang)
+            Image.asset(
+              QuizAssets.gachaGroundStarsLight,
+              fit: BoxFit.fill,
+              alignment: Alignment.center,
+              cacheWidth: targetCacheWidth,
+              filterQuality: FilterQuality.medium,
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildRevealingGachaLightPath() {
+  Widget _buildRevealingGachaLightPath(int targetCacheWidth) {
     const int stopCount = 21;
 
     return AnimatedBuilder(
@@ -1201,6 +1246,8 @@ class _GachaParallaxBackgroundState extends State<_GachaParallaxBackground>
         QuizAssets.gachaLightPath,
         fit: BoxFit.fill,
         alignment: Alignment.center,
+        cacheWidth: targetCacheWidth,
+        filterQuality: FilterQuality.medium,
       ),
     );
   }

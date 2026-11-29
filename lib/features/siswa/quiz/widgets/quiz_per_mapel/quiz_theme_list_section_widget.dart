@@ -31,7 +31,7 @@ class QuizThemeListSectionWidget extends StatefulWidget {
 
 class _QuizThemeListSectionWidgetState extends State<QuizThemeListSectionWidget>
     with SingleTickerProviderStateMixin {
-  static const int _itemsPerPage = 6;
+  static const int _itemsPerPage = 4;
   int _currentPage = 0;
 
   // State untuk animasi pedang menancap & layar gelap loading sebelum pindah halaman
@@ -159,17 +159,17 @@ class _QuizThemeListSectionWidgetState extends State<QuizThemeListSectionWidget>
       builder: (context, constraints) {
         final center = Offset(
           constraints.maxWidth / 2,
-          constraints.maxHeight * 0.46,
+          constraints.maxHeight * 0.48,
         );
 
         // Ukuran planet di tengah dan ukuran bilah menu
         final double planetSize =
-            (constraints.maxWidth * 0.42).clamp(150.0, 220.0);
+            (constraints.maxWidth * 0.40).clamp(145.0, 210.0);
         final double planetRadius = planetSize / 2;
-        const double shardGap = 8.0;
+        const double shardGap = 6.0;
         final double shardWidth =
-            (constraints.maxWidth * 0.30).clamp(110.0, 155.0);
-        const double shardHeight = 60.0;
+            (constraints.maxWidth * 0.28).clamp(102.0, 142.0);
+        const double shardHeight = 56.0;
 
         return AnimatedBuilder(
           animation: _stabTransitionController,

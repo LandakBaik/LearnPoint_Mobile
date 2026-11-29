@@ -17,9 +17,6 @@ class Quiz extends StatefulWidget {
 }
 
 class _QuizState extends State<Quiz> {
-  // Menyimpan perubahan posisi scroll
-  final ValueNotifier<double> _scrollOffset = ValueNotifier<double>(0.0);
-
   // Mencegah tap ganda selama transisi berlangsung
   bool _isTransitioning = false;
 
@@ -56,12 +53,6 @@ class _QuizState extends State<Quiz> {
     }
   }
 
-  @override
-  void dispose() {
-    _scrollOffset.dispose();
-    super.dispose();
-  }
-
   Future<void> _handleSubjectTap(MateriModel subject) async {
     if (_isTransitioning) return;
     _isTransitioning = true;
@@ -87,9 +78,8 @@ class _QuizState extends State<Quiz> {
           clipBehavior: Clip.none,
           children: [
             // 1. Layer Background Parallax
-            QuizParallaxBackgroundWidget(
+            const QuizParallaxBackgroundWidget(
               topBgHeight: topBgHeight,
-              scrollOffset: _scrollOffset,
             ),
 
             // 2. Layer Konten Utama
@@ -109,29 +99,19 @@ class _QuizState extends State<Quiz> {
                 ),
 
                 Expanded(
-                  child: NotificationListener<ScrollUpdateNotification>(
-                    onNotification: (notification) {
-                      final delta = notification.scrollDelta ?? 0.0;
-                      _scrollOffset.value = (_scrollOffset.value + delta).clamp(
-                        0.0,
-                        1000.0,
-                      );
-                      return false;
-                    },
-                    child: NestedScrollView(
-                      headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                        const SliverToBoxAdapter(
-                          child: QuizTopDecorationWidget(),
-                        ),
-                      ],
-                      // Daftar mata pelajaran / kuis
-                      body: QuizSubjectListSectionWidget(
-                        subjects: _subjects,
-                        isLoading: _isLoadingSubjects,
-                        errorMessage: _subjectsError,
-                        onRetry: _loadSubjectsFromApi,
-                        onSubjectTap: _handleSubjectTap,
+                  child: NestedScrollView(
+                    headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                      const SliverToBoxAdapter(
+                        child: QuizTopDecorationWidget(),
                       ),
+                    ],
+                    // Daftar mata pelajaran / kuis
+                    body: QuizSubjectListSectionWidget(
+                      subjects: _subjects,
+                      isLoading: _isLoadingSubjects,
+                      errorMessage: _subjectsError,
+                      onRetry: _loadSubjectsFromApi,
+                      onSubjectTap: _handleSubjectTap,
                     ),
                   ),
                 ),

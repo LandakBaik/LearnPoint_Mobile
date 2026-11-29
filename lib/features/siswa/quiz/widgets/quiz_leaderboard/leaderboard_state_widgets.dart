@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lottie/lottie.dart';
+
+import 'package:learnpoint_mobile/core/utils/dot_lottie_decoder.dart';
+
+const String _leaderboardLoadingLottieAsset =
+    'assets/lottie/loading_bintang.lottie';
 
 class LeaderboardLoadingStateWidget extends StatelessWidget {
   const LeaderboardLoadingStateWidget({super.key});
@@ -10,8 +16,22 @@ class LeaderboardLoadingStateWidget extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const CircularProgressIndicator(color: Color(0xFF38BDF8)),
-          const SizedBox(height: 14),
+          SizedBox(
+            width: 130,
+            height: 130,
+            child: Lottie.asset(
+              _leaderboardLoadingLottieAsset,
+              decoder: decodeDotLottie,
+              repeat: true,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.star_rounded,
+                size: 76,
+                color: Color(0xFF38BDF8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
           Text(
             'Memuat peringkat leaderboard...',
             style: GoogleFonts.poppins(

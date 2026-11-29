@@ -310,12 +310,8 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     return Scaffold(
       backgroundColor: DetailMateriColors.background,
       appBar: DetailMateriAppBarWidget(
-        hasFile: item != null && item.hasFile,
-        isDownloading: isDownloading,
-        isDownloaded: isDownloaded,
         isBookmarked: isBookmarked,
         onBackTap: () => Navigator.maybePop(context),
-        onToggleDownload: _handleToggleOfflineDownload,
         onToggleBookmark: _handleToggleBookmark,
       ),
       body: SafeArea(
@@ -346,6 +342,11 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                     attachments: attachments,
                     hasVideo: item?.hasVideo ?? false,
                     youtubeUrl: item?.urlYoutube,
+                    isDownloading: isDownloading,
+                    isDownloaded: isDownloaded,
+                    onToggleDownload: item != null && item.hasFile
+                        ? _handleToggleOfflineDownload
+                        : null,
                     onOpenAttachment: _openAttachmentPreview,
                     onOpenUrl: _openExternalUrl,
                   ),

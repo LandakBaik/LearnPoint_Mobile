@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import 'package:learnpoint_mobile/features/siswa/quiz/config/quiz_assets.dart';
@@ -206,7 +207,7 @@ class _QuizLevelMapSectionWidgetState extends State<QuizLevelMapSectionWidget>
                 ),
               ),
 
-              // 4. Header Atas (Tombol Kembali, Nama Tema Quiz, & Pilihan Difficulty)
+              // 4. Header Atas (Tombol Kembali, Nama Tema Quiz, & Compact Floating Glass Difficulty Tabs)
               Positioned(
                 top: 0,
                 left: 0,
@@ -214,18 +215,22 @@ class _QuizLevelMapSectionWidgetState extends State<QuizLevelMapSectionWidget>
                 child: SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
+                    padding: const EdgeInsets.only(top: 6),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         QuizBackHeaderWidget(
                           title: widget.themeTitle,
-                          trailing: _buildCurrentDifficultyBadge(),
+                          trailing: widget.activeDifficulties.length <= 1
+                              ? _buildCurrentDifficultyBadge()
+                              : null,
                         ),
                         if (widget.activeDifficulties.length > 1)
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-                            child: _buildDifficultyTabs(),
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Center(
+                              child: _buildDifficultyTabs(),
+                            ),
                           ),
                       ],
                     ),
@@ -272,48 +277,65 @@ class _QuizLevelMapSectionWidgetState extends State<QuizLevelMapSectionWidget>
   }
 
   Widget _buildDifficultyTabs() {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0F172A).withValues(alpha: 0.62),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.20),
-          width: 1.2,
-        ),
-      ),
-      child: Row(
-        children: widget.activeDifficulties.map((diff) {
-          final isSelected =
-              diff.toLowerCase() == widget.currentDifficulty.toLowerCase();
-          final activeColor = _difficultyBadgeColor(diff);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(99),
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 256),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F172A).withValues(alpha: 0.44),
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.22),
+              width: 1.0,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: widget.activeDifficulties.map((diff) {
+              final isSelected =
+                  diff.toLowerCase() == widget.currentDifficulty.toLowerCase();
+              final activeColor = _difficultyBadgeColor(diff);
 
-          return Expanded(
-            child: GestureDetector(
-              onTap: () => widget.onSelectDifficulty?.call(diff),
-              behavior: HitTestBehavior.opaque,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 7),
-                decoration: BoxDecoration(
-                  color: isSelected ? activeColor : Colors.transparent,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  diff,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                    color: isSelected
-                        ? Colors.white
-                        : Colors.white.withValues(alpha: 0.72),
+              return Expanded(
+                child: GestureDetector(
+                  onTap: () => widget.onSelectDifficulty?.call(diff),
+                  behavior: HitTestBehavior.opaque,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    padding: const EdgeInsets.symmetric(vertical: 4.5),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? activeColor.withValues(alpha: 0.88)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(99),
+                      border: isSelected
+                          ? Border.all(
+                              color: Colors.white.withValues(alpha: 0.35),
+                              width: 0.8,
+                            )
+                          : null,
+                    ),
+                    child: Text(
+                      diff,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.2,
+                        fontWeight:
+                            isSelected ? FontWeight.w800 : FontWeight.w600,
+                        color: isSelected
+                            ? Colors.white
+                            : Colors.white.withValues(alpha: 0.72),
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-          );
-        }).toList(),
+              );
+            }).toList(),
+          ),
+        ),
       ),
     );
   }
@@ -449,17 +471,27 @@ class _QuizLevelMapSectionWidgetState extends State<QuizLevelMapSectionWidget>
     final entranceDy = (1.0 - entranceCurve.value) * spec.entranceSlideDistance;
     final scrollDy = clampedScroll * spec.scrollShiftFactor;
 
+    // Safe top offset: geser koordinat Y level atas (Level 4 & Level 5) sedikit ke bawah
+    // agar tidak tertutup oleh area header & floating glass difficulty tab di bagian atas layar.
+    final safeTopPadding = MediaQuery.paddingOf(context).top;
+    final minSafeScreenY = safeTopPadding + 104.0;
+    final topLevelExtraOffset = spec.levelOrder >= 5
+        ? 38.0
+        : (spec.levelOrder == 4 ? 18.0 : 0.0);
+
     final imageTopInViewport = viewportHeight - nativeImageHeight;
-    final screenY = imageTopInViewport +
+    final rawBaseY = imageTopInViewport +
         (nativeImageHeight * spec.labelYFraction) -
-        18.0 +
-        entranceDy +
-        scrollDy;
-    final left = (viewportWidth * spec.labelXFraction) - 55.0;
+        28.0 +
+        topLevelExtraOffset;
+    final safeBaseY = rawBaseY < minSafeScreenY ? minSafeScreenY : rawBaseY;
+
+    final screenY = safeBaseY + entranceDy + scrollDy;
+    final left = (viewportWidth * spec.labelXFraction) - 58.0;
     final levelNode = _levelForOrder(spec.levelOrder);
 
     return Positioned(
-      left: left.clamp(12.0, viewportWidth - 125.0),
+      left: left.clamp(12.0, viewportWidth - 130.0),
       top: screenY + rawScroll,
       child: Opacity(
         opacity: entranceCurve.value.clamp(0.0, 1.0),
