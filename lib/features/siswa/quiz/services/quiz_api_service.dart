@@ -99,6 +99,154 @@ class QuizPowerItemModel {
   }
 }
 
+class QuizLevelQuestionsData {
+  final List<QuizPlayQuestionModel> questions;
+  final int? remainingSeconds;
+
+  const QuizLevelQuestionsData({
+    required this.questions,
+    this.remainingSeconds,
+  });
+}
+
+class SecondChanceVerifyResult {
+  final bool triggered;
+  final bool isCorrect;
+  final String? blockedOption;
+  final String message;
+
+  const SecondChanceVerifyResult({
+    required this.triggered,
+    required this.isCorrect,
+    this.blockedOption,
+    required this.message,
+  });
+
+  factory SecondChanceVerifyResult.fromJson(Map<String, dynamic> json) {
+    return SecondChanceVerifyResult(
+      triggered: json['triggered'] == true || json['triggered'] == 1,
+      isCorrect: json['is_correct'] == true || json['is_correct'] == 1,
+      blockedOption: json['blocked_option']?.toString().trim().toLowerCase(),
+      message: (json['message'] ?? '').toString(),
+    );
+  }
+}
+
+class QuizResultQuestionDetail {
+  final int id;
+  final String pertanyaan;
+  final String kesulitan;
+  final String level;
+  final Map<String, String> pilihan;
+  final String? kunciJawaban;
+  final String? jawabanDipilih;
+  final bool isBenar;
+  final double bobot;
+  final double? poinDiperoleh;
+  final String? powerNama;
+
+  const QuizResultQuestionDetail({
+    required this.id,
+    required this.pertanyaan,
+    required this.kesulitan,
+    required this.level,
+    required this.pilihan,
+    this.kunciJawaban,
+    this.jawabanDipilih,
+    required this.isBenar,
+    required this.bobot,
+    this.poinDiperoleh,
+    this.powerNama,
+  });
+
+  factory QuizResultQuestionDetail.fromJson(Map<String, dynamic> json) {
+    final parsedPilihan = <String, String>{};
+    final rawPilihan = json['pilihan'];
+    if (rawPilihan is Map) {
+      for (final entry in rawPilihan.entries) {
+        parsedPilihan[entry.key.toString().trim().toLowerCase()] =
+            (entry.value ?? '').toString();
+      }
+    }
+    final rawPower = json['power'];
+    return QuizResultQuestionDetail(
+      id: int.tryParse((json['id'] ?? 0).toString()) ?? 0,
+      pertanyaan: (json['pertanyaan'] ?? '').toString(),
+      kesulitan: (json['kesulitan'] ?? '').toString(),
+      level: (json['level'] ?? '').toString(),
+      pilihan: parsedPilihan,
+      kunciJawaban: json['kunci_jawaban']?.toString().trim().toLowerCase(),
+      jawabanDipilih: json['jawaban_dipilih']?.toString().trim().toLowerCase(),
+      isBenar: json['is_benar'] == true || json['is_benar'] == 1,
+      bobot: double.tryParse((json['bobot'] ?? 10).toString()) ?? 10.0,
+      poinDiperoleh: json['poin_diperoleh'] != null
+          ? double.tryParse(json['poin_diperoleh'].toString())
+          : null,
+      powerNama: rawPower is Map ? rawPower['nama']?.toString() : null,
+    );
+  }
+}
+
+class QuizResultReviewData {
+  final String judul;
+  final String? mapel;
+  final String? guru;
+  final double nilai;
+  final int bintang;
+  final int durasiDetik;
+  final int totalSoal;
+  final int totalBenar;
+  final int totalSalah;
+  final List<QuizResultQuestionDetail> detailSoals;
+
+  const QuizResultReviewData({
+    required this.judul,
+    this.mapel,
+    this.guru,
+    required this.nilai,
+    required this.bintang,
+    required this.durasiDetik,
+    required this.totalSoal,
+    required this.totalBenar,
+    required this.totalSalah,
+    required this.detailSoals,
+  });
+
+  factory QuizResultReviewData.fromJson(Map<String, dynamic> data) {
+    final quiz = data['quiz'] is Map<String, dynamic>
+        ? data['quiz'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final summary = data['summary'] is Map<String, dynamic>
+        ? data['summary'] as Map<String, dynamic>
+        : const <String, dynamic>{};
+    final rawDetails =
+        data['detail_soals'] is List ? data['detail_soals'] as List : const [];
+
+    return QuizResultReviewData(
+      judul: (quiz['judul'] ?? 'Hasil Kuis').toString(),
+      mapel: quiz['mapel']?.toString(),
+      guru: quiz['guru']?.toString(),
+      nilai: double.tryParse(
+            (summary['nilai'] ?? summary['nilai_gabungan'] ?? 0).toString(),
+          ) ??
+          0.0,
+      bintang: int.tryParse(
+            (summary['bintang'] ?? summary['bintang_akhir'] ?? 0).toString(),
+          ) ??
+          0,
+      durasiDetik:
+          int.tryParse((summary['durasi_detik'] ?? 0).toString()) ?? 0,
+      totalSoal: int.tryParse((summary['total_soal'] ?? 0).toString()) ?? 0,
+      totalBenar: int.tryParse((summary['total_benar'] ?? 0).toString()) ?? 0,
+      totalSalah: int.tryParse((summary['total_salah'] ?? 0).toString()) ?? 0,
+      detailSoals: rawDetails
+          .whereType<Map<String, dynamic>>()
+          .map(QuizResultQuestionDetail.fromJson)
+          .toList(),
+    );
+  }
+}
+
 class QuizApiService {
   const QuizApiService._();
 
@@ -245,8 +393,8 @@ class QuizApiService {
   }
 
   /// GET /api/siswa/kuis/{quizId}/kerjakan
-  /// Mengambil daftar butir soal untuk level & arc yang sedang dikerjakan.
-  static Future<List<QuizPlayQuestionModel>> fetchQuestionsForLevel({
+  /// Mengambil daftar butir soal untuk level & arc yang sedang dikerjakan beserta sisa waktu jadwal.
+  static Future<QuizLevelQuestionsData> fetchQuestionsForLevel({
     required int quizId,
     String? arc,
     int? levelNum,
@@ -274,7 +422,17 @@ class QuizApiService {
         questions.add(QuizPlayQuestionModel.fromApiJson(item, index: i));
       }
     }
-    return questions;
+
+    int? remainingSeconds;
+    final quizMeta = data['quiz'];
+    if (quizMeta is Map<String, dynamic> && quizMeta['remaining_seconds'] != null) {
+      remainingSeconds = int.tryParse(quizMeta['remaining_seconds'].toString());
+    }
+
+    return QuizLevelQuestionsData(
+      questions: questions,
+      remainingSeconds: remainingSeconds,
+    );
   }
 
   /// POST /api/siswa/kuis/{quizId}/simpan-draft
@@ -370,6 +528,60 @@ class QuizApiService {
       return data['effect'] as Map<String, dynamic>;
     }
     return body;
+  }
+
+  /// POST /api/siswa/kuis/{quizId}/powers/second-chance
+  /// Memeriksa pilihan jawaban pertama siswa pada soal yang dipasangi Second Chance.
+  static Future<SecondChanceVerifyResult> verifySecondChance({
+    required int quizId,
+    required int soalId,
+    required String jawaban,
+  }) async {
+    final body = await _post(
+      '/siswa/kuis/$quizId/powers/second-chance',
+      data: {
+        'soal_id': soalId,
+        'jawaban': jawaban,
+      },
+    );
+    return SecondChanceVerifyResult.fromJson(body);
+  }
+
+  /// GET /api/siswa/kuis/{quizId}/hasil
+  /// Mengambil hasil & pembahasan per level yang sudah diselesaikan.
+  static Future<QuizResultReviewData> fetchQuizLevelResult({
+    required int quizId,
+    String? arc,
+    int? levelNum,
+    int? step,
+  }) async {
+    final queryParams = <String, dynamic>{};
+    if (arc != null && arc.isNotEmpty) queryParams['arc'] = arc;
+    if (levelNum != null && levelNum > 0) queryParams['level'] = levelNum;
+    if (step != null && step > 0) queryParams['step'] = step;
+
+    final body = await _get(
+      '/siswa/kuis/$quizId/hasil',
+      queryParameters: queryParams,
+    );
+    final data = body['data'];
+    if (data is Map<String, dynamic>) {
+      return QuizResultReviewData.fromJson(data);
+    }
+    throw const QuizApiException('Format data hasil kuis tidak valid.');
+  }
+
+  /// GET /api/siswa/kuis/{quizId}/hasil-petualangan
+  /// Mengambil rekap hasil petualangan lengkap untuk seluruh kuis.
+  static Future<QuizResultReviewData> fetchQuizAdventureResult(
+    int quizId,
+  ) async {
+    final body = await _get('/siswa/kuis/$quizId/hasil-petualangan');
+    final data = body['data'];
+    if (data is Map<String, dynamic>) {
+      return QuizResultReviewData.fromJson(data);
+    }
+    throw const QuizApiException('Format data hasil petualangan tidak valid.');
   }
 
   static Future<Map<String, dynamic>> _get(

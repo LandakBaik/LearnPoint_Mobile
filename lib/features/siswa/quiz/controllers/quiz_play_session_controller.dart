@@ -25,6 +25,9 @@ class QuizPlaySessionController extends ChangeNotifier {
   /// Waktu pengerjaan berjalan maju (detik) dari 00:00 hingga level selesai.
   int elapsedSeconds = 0;
 
+  /// Sisa waktu jadwal kuis dari server (`quiz.remaining_seconds`), jika kuis memiliki `waktu_selesai`.
+  int? remainingDeadlineSeconds;
+
   int gemsScore = 0;
   int correctCount = 0;
   int? submittedStars;
@@ -34,18 +37,22 @@ class QuizPlaySessionController extends ChangeNotifier {
   int? selectedOptionIndex;
   bool isAnswerLocked = false;
   bool isQuizStarted = false;
+  bool isVerifyingSecondChance = false;
 
   final Map<String, String> submittedAnswers = {};
 
   int power5050Remaining = 0;
-  int powerExtraTimeRemaining = 0;
+  int powerSecondChanceRemaining = 0;
   int powerDoublePointsRemaining = 0;
+  int powerDoubleKnifeRemaining = 0;
   int powerPiratesCompassRemaining = 0;
 
   Set<int> eliminatedOptions = {};
   bool isDoublePointsActive = false;
+  bool isDoubleKnifeActive = false;
   bool isPiratesCompassUsedOnQuestion = false;
-  bool isExtraTimeUsedOnQuestion = false;
+  bool isSecondChanceUsedOnQuestion = false;
+  bool isSecondChanceArmed = false;
   String? currentHintText;
 
   /// Menyimpan daftar index soal yang sudah pernah memakai 1 power pada sesi ini.
@@ -73,8 +80,9 @@ class QuizPlaySessionController extends ChangeNotifier {
 
   int get totalPowersRemaining =>
       power5050Remaining +
-      powerExtraTimeRemaining +
+      powerSecondChanceRemaining +
       powerDoublePointsRemaining +
+      powerDoubleKnifeRemaining +
       powerPiratesCompassRemaining;
 
   /// Bernilai `true` jika soal yang sedang aktif sudah menggunakan 1 power
@@ -83,8 +91,9 @@ class QuizPlaySessionController extends ChangeNotifier {
       _questionsWithPowerUsed.contains(currentIndex) ||
       eliminatedOptions.isNotEmpty ||
       isDoublePointsActive ||
+      isDoubleKnifeActive ||
       isPiratesCompassUsedOnQuestion ||
-      isExtraTimeUsedOnQuestion;
+      isSecondChanceUsedOnQuestion;
 
   void _safeNotify() {
     if (!_disposed) notifyListeners();
@@ -112,7 +121,8 @@ class QuizPlaySessionController extends ChangeNotifier {
             .catchError((_) => null),
       ]);
 
-      final fetchedQuestions = results[0] as List<QuizPlayQuestionModel>;
+      final fetchedData = results[0] as QuizLevelQuestionsData;
+      final fetchedQuestions = fetchedData.questions;
       final powersData = results[1] as ({
         List<QuizPowerItemModel> powers,
         Map<int, Map<String, dynamic>> questionStates,
@@ -120,6 +130,15 @@ class QuizPlaySessionController extends ChangeNotifier {
 
       if (!_disposed && fetchedQuestions.isNotEmpty) {
         questions = fetchedQuestions;
+        remainingDeadlineSeconds = fetchedData.remainingSeconds;
+        for (final q in fetchedQuestions) {
+          if (q.id != null &&
+              q.savedAnswerKey != null &&
+              q.savedAnswerKey!.isNotEmpty &&
+              q.savedAnswerKey != '-') {
+            submittedAnswers[q.id.toString()] = q.savedAnswerKey!;
+          }
+        }
         if (powersData != null) {
           _syncPowersFromApi(powersData.powers);
           _questionStates = powersData.questionStates;
@@ -145,9 +164,9 @@ class QuizPlaySessionController extends ChangeNotifier {
     }
 
     power5050Remaining = countFor('remove_wrong_answer');
-    powerDoublePointsRemaining =
-        countFor('two_x_score') + countFor('double_side_knife');
-    powerExtraTimeRemaining = countFor('second_chance');
+    powerDoublePointsRemaining = countFor('two_x_score');
+    powerDoubleKnifeRemaining = countFor('double_side_knife');
+    powerSecondChanceRemaining = countFor('second_chance');
     powerPiratesCompassRemaining = countFor('pirates_compass');
   }
 
@@ -163,6 +182,20 @@ class QuizPlaySessionController extends ChangeNotifier {
     _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_disposed || !isQuizStarted) return;
       elapsedSeconds++;
+      if (remainingDeadlineSeconds != null) {
+        remainingDeadlineSeconds =
+            (remainingDeadlineSeconds! - 1).clamp(0, 9999999);
+        if (remainingDeadlineSeconds == 0) {
+          _pauseElapsedTimer();
+          _safeNotify();
+          onShowSnackBar?.call(
+            'Waktu pengerjaan kuis telah berakhir! Jawabanmu dikumpulkan otomatis.',
+            bgColor: const Color(0xFFB45309),
+          );
+          onQuizFinished?.call();
+          return;
+        }
+      }
       _safeNotify();
     });
   }
@@ -171,9 +204,10 @@ class QuizPlaySessionController extends ChangeNotifier {
     _elapsedTimer?.cancel();
   }
 
-  void selectOption(int optionIndex) {
+  Future<void> selectOption(int optionIndex) async {
     if (!isQuizStarted ||
         isAnswerLocked ||
+        isVerifyingSecondChance ||
         eliminatedOptions.contains(optionIndex)) {
       return;
     }
@@ -181,6 +215,58 @@ class QuizPlaySessionController extends ChangeNotifier {
     _pauseElapsedTimer();
     final currentQ = currentQuestion;
     final selectedKey = currentQ.keyAt(optionIndex);
+
+    // Jika Second Chance aktif pada soal ini, verifikasi pilihan pertama terlebih dahulu
+    if (isSecondChanceArmed) {
+      if (quizId != null && currentQ.id != null) {
+        isVerifyingSecondChance = true;
+        _safeNotify();
+        try {
+          final verifyResult = await QuizApiService.verifySecondChance(
+            quizId: quizId!,
+            soalId: currentQ.id!,
+            jawaban: selectedKey,
+          );
+          if (_disposed) return;
+          isVerifyingSecondChance = false;
+          isSecondChanceArmed = false;
+          if (verifyResult.triggered && !verifyResult.isCorrect) {
+            eliminatedOptions = {...eliminatedOptions, optionIndex};
+            _safeNotify();
+            _resumeElapsedTimer();
+            onShowSnackBar?.call(
+              verifyResult.message.isNotEmpty
+                  ? verifyResult.message
+                  : 'Pilihan kurang tepat! Perisai Second Chance menahan kesalahanmu—silakan pilih jawaban lain!',
+              bgColor: const Color(0xFF0F766E),
+            );
+            return;
+          }
+        } on QuizApiException catch (e) {
+          if (_disposed) return;
+          isVerifyingSecondChance = false;
+          isSecondChanceArmed = false;
+          onShowSnackBar?.call(e.message);
+        } catch (_) {
+          if (_disposed) return;
+          isVerifyingSecondChance = false;
+          isSecondChanceArmed = false;
+        }
+      } else {
+        isSecondChanceArmed = false;
+        if (currentQ.correctIndex >= 0 && optionIndex != currentQ.correctIndex) {
+          eliminatedOptions = {...eliminatedOptions, optionIndex};
+          _safeNotify();
+          _resumeElapsedTimer();
+          onShowSnackBar?.call(
+            'Pilihan ${selectedKey.toUpperCase()} kurang tepat! Perisai Second Chance menahan kesalahanmu—silakan pilih jawaban lain!',
+            bgColor: const Color(0xFF0F766E),
+          );
+          return;
+        }
+      }
+    }
+
     if (currentQ.id != null) {
       submittedAnswers[currentQ.id.toString()] = selectedKey;
       if (quizId != null) {
@@ -200,7 +286,7 @@ class QuizPlaySessionController extends ChangeNotifier {
     selectedOptionIndex = optionIndex;
     isAnswerLocked = true;
     if (isLocalCorrect) {
-      final earned = isDoublePointsActive
+      final earned = (isDoublePointsActive || isDoubleKnifeActive)
           ? currentQ.rewardGems * 2
           : currentQ.rewardGems;
       gemsScore += earned;
@@ -219,10 +305,13 @@ class QuizPlaySessionController extends ChangeNotifier {
         currentIndex++;
         selectedOptionIndex = null;
         isAnswerLocked = false;
+        isVerifyingSecondChance = false;
         eliminatedOptions = {};
         isDoublePointsActive = false;
+        isDoubleKnifeActive = false;
         isPiratesCompassUsedOnQuestion = false;
-        isExtraTimeUsedOnQuestion = false;
+        isSecondChanceUsedOnQuestion = false;
+        isSecondChanceArmed = false;
         currentHintText = null;
         _safeNotify();
         applyQuestionStateForCurrentQuestion();
@@ -267,6 +356,7 @@ class QuizPlaySessionController extends ChangeNotifier {
     currentIndex = 0;
     selectedOptionIndex = null;
     isAnswerLocked = false;
+    isVerifyingSecondChance = false;
     correctCount = 0;
     gemsScore = 0;
     elapsedSeconds = 0;
@@ -275,8 +365,10 @@ class QuizPlaySessionController extends ChangeNotifier {
     submittedDurationSeconds = null;
     eliminatedOptions = {};
     isDoublePointsActive = false;
+    isDoubleKnifeActive = false;
     isPiratesCompassUsedOnQuestion = false;
-    isExtraTimeUsedOnQuestion = false;
+    isSecondChanceUsedOnQuestion = false;
+    isSecondChanceArmed = false;
     currentHintText = null;
     _questionsWithPowerUsed.clear();
     _safeNotify();
@@ -321,16 +413,45 @@ class QuizPlaySessionController extends ChangeNotifier {
     }
 
     final rawHint = (effect['hint_text'] ?? '').toString().trim();
+    final multiplierType =
+        (effect['multiplier_type'] ?? '').toString().trim().toLowerCase();
     final hasTwoX = rawEffect['two_x_score'] == true ||
-        rawEffect['double_side_knife'] == true ||
-        effect['score_multiplier'] == 2;
+        multiplierType == 'two_x_score' ||
+        (effect['score_multiplier'] == 2 && multiplierType != 'double_side_knife');
+    final hasDoubleKnife = rawEffect['double_side_knife'] == true ||
+        multiplierType == 'double_side_knife';
+    final hasSecondChanceArmed = effect['second_chance_armed'] == true ||
+        rawEffect['second_chance_armed'] == true;
+    final secondChanceBlocked =
+        (effect['second_chance_blocked'] ?? rawEffect['second_chance_blocked'] ?? '')
+            .toString()
+            .trim()
+            .toLowerCase();
 
     if (newIndices.isNotEmpty) {
       eliminatedOptions = {...eliminatedOptions, ...newIndices};
       _questionsWithPowerUsed.add(currentIndex);
     }
-    if (hasTwoX) {
+    if (hasDoubleKnife) {
+      isDoubleKnifeActive = true;
+      _questionsWithPowerUsed.add(currentIndex);
+    } else if (hasTwoX) {
       isDoublePointsActive = true;
+      _questionsWithPowerUsed.add(currentIndex);
+    }
+    if (hasSecondChanceArmed) {
+      isSecondChanceArmed = true;
+      isSecondChanceUsedOnQuestion = true;
+      _questionsWithPowerUsed.add(currentIndex);
+    }
+    if (secondChanceBlocked.isNotEmpty) {
+      final blockedIdx = currentQ.indexForKey(secondChanceBlocked);
+      if (blockedIdx >= 0) {
+        eliminatedOptions = {...eliminatedOptions, blockedIdx};
+        eliminatedKeys.add(secondChanceBlocked);
+      }
+      isSecondChanceArmed = false;
+      isSecondChanceUsedOnQuestion = true;
       _questionsWithPowerUsed.add(currentIndex);
     }
     if (selectedOptionIndex != null &&
@@ -460,30 +581,44 @@ class QuizPlaySessionController extends ChangeNotifier {
     );
   }
 
-  Future<void> usePowerExtraTime() async {
-    if (powerExtraTimeRemaining <= 0 || !_guardSinglePowerPerQuestion()) return;
+  Future<void> usePowerSecondChance() async {
+    if (powerSecondChanceRemaining <= 0 || !_guardSinglePowerPerQuestion()) {
+      return;
+    }
 
     final currentQ = currentQuestion;
     if (quizId != null && currentQ.id != null) {
       try {
-        await QuizApiService.usePower(
+        final effect = await QuizApiService.usePower(
           quizId: quizId!,
           soalId: currentQ.id!,
           powerKode: 'second_chance',
         );
+        powerSecondChanceRemaining--;
+        isSecondChanceUsedOnQuestion = true;
+        isSecondChanceArmed = true;
+        _questionsWithPowerUsed.add(currentIndex);
+        applyEffectPayload(effect);
+        onShowSnackBar?.call(
+          'Perisai Second Chance aktif! Jika pilihan pertamamu salah, kamu dapat kesempatan memilih ulang.',
+          bgColor: const Color(0xFF0F766E),
+        );
+        return;
       } on QuizApiException catch (e) {
         onShowSnackBar?.call(e.message);
         return;
       } catch (_) {}
     }
 
-    powerExtraTimeRemaining--;
-    isExtraTimeUsedOnQuestion = true;
+    powerSecondChanceRemaining--;
+    isSecondChanceUsedOnQuestion = true;
+    isSecondChanceArmed = true;
     _questionsWithPowerUsed.add(currentIndex);
-    // Karena waktu hitung maju (durasi pengerjaan), power waktu mengurangi
-    // catatan waktu pengerjaan sebesar 15 detik (minimal 0 detik).
-    elapsedSeconds = (elapsedSeconds - 15).clamp(0, 999999);
     _safeNotify();
+    onShowSnackBar?.call(
+      'Perisai Second Chance aktif! Jika pilihan pertamamu salah, kamu dapat kesempatan memilih ulang.',
+      bgColor: const Color(0xFF0F766E),
+    );
   }
 
   Future<void> usePowerDoublePoints() async {
@@ -494,11 +629,16 @@ class QuizPlaySessionController extends ChangeNotifier {
     final currentQ = currentQuestion;
     if (quizId != null && currentQ.id != null) {
       try {
-        await QuizApiService.usePower(
+        final effect = await QuizApiService.usePower(
           quizId: quizId!,
           soalId: currentQ.id!,
           powerKode: 'two_x_score',
         );
+        powerDoublePointsRemaining--;
+        isDoublePointsActive = true;
+        _questionsWithPowerUsed.add(currentIndex);
+        applyEffectPayload(effect);
+        return;
       } on QuizApiException catch (e) {
         onShowSnackBar?.call(e.message);
         return;
@@ -507,6 +647,36 @@ class QuizPlaySessionController extends ChangeNotifier {
 
     powerDoublePointsRemaining--;
     isDoublePointsActive = true;
+    _questionsWithPowerUsed.add(currentIndex);
+    _safeNotify();
+  }
+
+  Future<void> usePowerDoubleKnife() async {
+    if (powerDoubleKnifeRemaining <= 0 || !_guardSinglePowerPerQuestion()) {
+      return;
+    }
+
+    final currentQ = currentQuestion;
+    if (quizId != null && currentQ.id != null) {
+      try {
+        final effect = await QuizApiService.usePower(
+          quizId: quizId!,
+          soalId: currentQ.id!,
+          powerKode: 'double_side_knife',
+        );
+        powerDoubleKnifeRemaining--;
+        isDoubleKnifeActive = true;
+        _questionsWithPowerUsed.add(currentIndex);
+        applyEffectPayload(effect);
+        return;
+      } on QuizApiException catch (e) {
+        onShowSnackBar?.call(e.message);
+        return;
+      } catch (_) {}
+    }
+
+    powerDoubleKnifeRemaining--;
+    isDoubleKnifeActive = true;
     _questionsWithPowerUsed.add(currentIndex);
     _safeNotify();
   }

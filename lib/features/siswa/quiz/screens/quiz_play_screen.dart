@@ -121,25 +121,31 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
       isScrollControlled: true,
       builder: (ctx) => QuizPowerUpBottomSheetWidget(
         power5050Remaining: _session.power5050Remaining,
-        powerExtraTimeRemaining: _session.powerExtraTimeRemaining,
+        powerSecondChanceRemaining: _session.powerSecondChanceRemaining,
         powerDoublePointsRemaining: _session.powerDoublePointsRemaining,
+        powerDoubleKnifeRemaining: _session.powerDoubleKnifeRemaining,
         powerPiratesCompassRemaining: _session.powerPiratesCompassRemaining,
         isPowerUsedOnQuestion: _session.isPowerUsedOnCurrentQuestion,
         is5050UsedOnQuestion: _session.eliminatedOptions.isNotEmpty,
-        isExtraTimeUsedOnQuestion: _session.isExtraTimeUsedOnQuestion,
+        isSecondChanceUsedOnQuestion: _session.isSecondChanceUsedOnQuestion,
         isDoublePointsActive: _session.isDoublePointsActive,
+        isDoubleKnifeActive: _session.isDoubleKnifeActive,
         isPiratesCompassUsedOnQuestion: _session.isPiratesCompassUsedOnQuestion,
         onUse5050: () {
           Navigator.of(ctx).pop();
           _session.usePower5050();
         },
-        onUseExtraTime: () {
+        onUseSecondChance: () {
           Navigator.of(ctx).pop();
-          _session.usePowerExtraTime();
+          _session.usePowerSecondChance();
         },
         onUseDoublePoints: () {
           Navigator.of(ctx).pop();
           _session.usePowerDoublePoints();
+        },
+        onUseDoubleKnife: () {
+          Navigator.of(ctx).pop();
+          _session.usePowerDoubleKnife();
         },
         onUsePiratesCompass: () {
           Navigator.of(ctx).pop();
@@ -241,6 +247,10 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
                               floatAnimation: _floatController,
                               isDoublePointsActive:
                                   _session.isDoublePointsActive,
+                              isDoubleKnifeActive:
+                                  _session.isDoubleKnifeActive,
+                              isSecondChanceArmed:
+                                  _session.isSecondChanceArmed,
                               totalPowersRemaining:
                                   _session.totalPowersRemaining,
                               isQuizStarted: _session.isQuizStarted,
