@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import 'package:learnpoint_mobile/shared/models/user_model.dart';
 import 'package:learnpoint_mobile/core/config/api_config.dart';
+import 'package:learnpoint_mobile/core/services/push_notification_service.dart';
 import 'package:learnpoint_mobile/core/services/storage_service.dart';
 
 class AuthResult {
@@ -48,6 +49,15 @@ class AuthService {
           // Simpan token & user ke Secure Storage
           await StorageService.saveToken(authResponse.token!);
           await StorageService.saveUser(authResponse.user!);
+
+          // Daftarkan FCM token perangkat untuk push notification (fokus siswa)
+          if (authResponse.user!.isSiswa) {
+            unawaited(
+              PushNotificationService.instance.registerDeviceToken(
+                deviceName: deviceName,
+              ),
+            );
+          }
 
           return AuthResult(
             success: true,
@@ -165,6 +175,9 @@ class AuthService {
         if (data is Map<String, dynamic> && data['user'] is Map<String, dynamic>) {
           final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
           await StorageService.saveUser(user);
+          if (user.isSiswa) {
+            unawaited(PushNotificationService.instance.registerDeviceToken());
+          }
           return user;
         }
       }
@@ -178,6 +191,7 @@ class AuthService {
   static Future<void> logout() async {
     final token = await StorageService.getToken();
     if (token != null && token.isNotEmpty) {
+      await PushNotificationService.instance.unregisterDeviceToken();
       try {
         await ApiConfig.dio.post(
           '/logout',

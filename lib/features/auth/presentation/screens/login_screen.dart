@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'package:learnpoint_mobile/core/config/api_config.dart';
+import 'package:learnpoint_mobile/core/services/push_notification_service.dart';
 import 'package:learnpoint_mobile/features/auth/data/auth_service.dart';
 import 'package:learnpoint_mobile/core/services/storage_service.dart';
 import 'package:learnpoint_mobile/features/siswa/navigation/siswa_main_shell.dart';
@@ -97,6 +98,9 @@ class _LoginState extends State<Login> {
             context,
             MaterialPageRoute(builder: (context) => const BottomNavSiswa()),
           );
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            PushNotificationService.instance.consumePendingNavigation();
+          });
         } else if (user != null && user.isGuru) {
           Navigator.pushReplacement(
             context,

@@ -1,4 +1,4 @@
-package com.example.learnpoint_mobile
+package com.learnpoint.mobile
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'package:learnpoint_mobile/core/utils/notification_navigator.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/models/notification_model.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
-import 'package:learnpoint_mobile/features/siswa/tugas/screens/tugas_screen.dart';
-import 'package:learnpoint_mobile/features/siswa/mapel/screens/mapel_screen.dart';
-import 'package:learnpoint_mobile/features/siswa/quiz/screens/quiz_screen.dart';
-import 'package:learnpoint_mobile/features/siswa/ujian/screens/detail_ujian_screen.dart';
 
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
@@ -44,37 +41,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
   Future<void> _open(NotificationModel notification) async {
     await context.read<NotificationProvider>().markAsRead(notification.id);
     if (!mounted) return;
-
-    // URL adalah petunjuk utama; data/id_referensi menjadi fallback backend.
-    final source = '${notification.url ?? ''} ${notification.type} '
-        '${notification.data['resource_type'] ?? ''}'.toLowerCase();
-    final id = _notificationResourceId(notification);
-    Widget? destination;
-    if (source.contains('tugas')) {
-      destination = const TugasPage();
-    } else if (source.contains('materi') || source.contains('mapel')) {
-      destination = const MapelScreen();
-    } else if (source.contains('kuis') || source.contains('quiz')) {
-      destination = const Quiz();
-    } else if (source.contains('ujian') && id != null) {
-      destination = DetailUjianPage(ujianId: id);
-    }
-    if (destination != null) {
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => destination!),
-      );
-    }
-  }
-
-  int? _notificationResourceId(NotificationModel notification) {
-    const keys = ['id_referensi', 'resource_id', 'tugas_id', 'materi_id', 'quiz_id', 'ujian_id'];
-    for (final key in keys) {
-      final value = notification.data[key];
-      final parsed = value is int ? value : int.tryParse(value?.toString() ?? '');
-      if (parsed != null) return parsed;
-    }
-    final match = RegExp(r'/(?:tugas|materi|kuis|ujian)/(\d+)').firstMatch(notification.url ?? '');
-    return match == null ? null : int.tryParse(match.group(1)!);
+    await NotificationNavigator.openFromModel(context, notification);
   }
 
   @override

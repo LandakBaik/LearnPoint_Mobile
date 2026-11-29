@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "759088288439",
+    "project_id": "learnpoint-smpn14jember",
+    "storage_bucket": "learnpoint-smpn14jember.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:759088288439:android:7235f01b46f60f96aeb332",
+        "android_client_info": {
+          "package_name": "com.learnpoint.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDfO4qjfxXyOynM5ixa8dJNqtfPP8hWf4I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
