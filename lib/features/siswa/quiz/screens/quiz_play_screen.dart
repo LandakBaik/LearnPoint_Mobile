@@ -100,7 +100,6 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
         themeTitle: widget.themeTitle,
         levelNumber: widget.levelNumber,
         totalQuestions: _session.questions.length,
-        maxSecondsPerQuestion: QuizPlaySessionController.maxSecondsPerQuestion,
         onCancel: () {
           Navigator.of(ctx).pop();
           Navigator.of(context).pop();
@@ -125,7 +124,9 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
         powerExtraTimeRemaining: _session.powerExtraTimeRemaining,
         powerDoublePointsRemaining: _session.powerDoublePointsRemaining,
         powerPiratesCompassRemaining: _session.powerPiratesCompassRemaining,
+        isPowerUsedOnQuestion: _session.isPowerUsedOnCurrentQuestion,
         is5050UsedOnQuestion: _session.eliminatedOptions.isNotEmpty,
+        isExtraTimeUsedOnQuestion: _session.isExtraTimeUsedOnQuestion,
         isDoublePointsActive: _session.isDoublePointsActive,
         isPiratesCompassUsedOnQuestion: _session.isPiratesCompassUsedOnQuestion,
         onUse5050: () {
@@ -160,6 +161,8 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
         correctCount: _session.correctCount,
         totalQuestions: _session.questions.length,
         gemsScore: _session.gemsScore,
+        durationSeconds:
+            _session.submittedDurationSeconds ?? _session.elapsedSeconds,
         earnedStars: _session.submittedStars,
         finalNilai: _session.submittedNilai,
         onRetry: () {
@@ -224,7 +227,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
                           QuizPlayTopHeaderWidget(
                             currentQuestionNumber: _session.currentIndex + 1,
                             totalQuestions: _session.questions.length,
-                            remainingSeconds: _session.remainingSeconds,
+                            elapsedSeconds: _session.elapsedSeconds,
                             gemsScore: _session.gemsScore,
                             onBackTap: () => Navigator.of(context).pop(),
                           ),

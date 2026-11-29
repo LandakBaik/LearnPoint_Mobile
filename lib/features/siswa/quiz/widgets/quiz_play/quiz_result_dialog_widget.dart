@@ -7,6 +7,7 @@ class QuizResultDialogWidget extends StatelessWidget {
   final int correctCount;
   final int totalQuestions;
   final int gemsScore;
+  final int durationSeconds;
   final int? earnedStars;
   final double? finalNilai;
   final VoidCallback onRetry;
@@ -18,11 +19,22 @@ class QuizResultDialogWidget extends StatelessWidget {
     required this.correctCount,
     required this.totalQuestions,
     required this.gemsScore,
+    this.durationSeconds = 0,
     this.earnedStars,
     this.finalNilai,
     required this.onRetry,
     required this.onFinish,
   });
+
+  String _formatDuration(int totalSeconds) {
+    final safe = totalSeconds < 0 ? 0 : totalSeconds;
+    final mins = safe ~/ 60;
+    final secs = safe % 60;
+    if (mins > 0) {
+      return '${mins}m ${secs}d';
+    }
+    return '${secs}d';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +136,17 @@ class QuizResultDialogWidget extends StatelessWidget {
                     iconColor: const Color(0xFF16A34A),
                     label: 'Akurasi',
                     value: '$accuracy%',
+                  ),
+                  Container(
+                    width: 1.5,
+                    height: 36,
+                    color: QuizPlayColors.inkOutline.withValues(alpha: 0.25),
+                  ),
+                  QuizStatItemWidget(
+                    icon: Icons.timer_rounded,
+                    iconColor: const Color(0xFF2563EB),
+                    label: 'Waktu',
+                    value: _formatDuration(durationSeconds),
                   ),
                 ],
               ),

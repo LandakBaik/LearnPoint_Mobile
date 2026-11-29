@@ -4,7 +4,7 @@ import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_play/quiz_pla
 class QuizPlayTopHeaderWidget extends StatelessWidget {
   final int currentQuestionNumber;
   final int totalQuestions;
-  final int remainingSeconds;
+  final int elapsedSeconds;
   final int gemsScore;
   final VoidCallback onBackTap;
 
@@ -12,15 +12,20 @@ class QuizPlayTopHeaderWidget extends StatelessWidget {
     super.key,
     required this.currentQuestionNumber,
     required this.totalQuestions,
-    required this.remainingSeconds,
+    required this.elapsedSeconds,
     required this.gemsScore,
     required this.onBackTap,
   });
 
+  String _formatElapsed(int totalSeconds) {
+    final safe = totalSeconds < 0 ? 0 : totalSeconds;
+    final minutes = (safe ~/ 60).toString().padLeft(2, '0');
+    final seconds = (safe % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
   @override
   Widget build(BuildContext context) {
-    final bool isLowTime = remainingSeconds <= 10;
-
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -52,43 +57,35 @@ class QuizPlayTopHeaderWidget extends StatelessWidget {
           ],
         ),
 
-        // Kanan: Timer ringkas + Koin Skor
+        // Kanan: Stopwatch hitung maju (MM:SS) + Koin Skor
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: isLowTime
-                    ? const Color(0xFF4C1D24)
-                    : Colors.white.withValues(alpha: 0.08),
+                color: Colors.white.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isLowTime
-                      ? const Color(0xFFF87171)
-                      : QuizPlayColors.creamGold.withValues(alpha: 0.35),
+                  color: QuizPlayColors.creamGold.withValues(alpha: 0.35),
                   width: 1.2,
                 ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  const Icon(
                     Icons.timer_outlined,
                     size: 14,
-                    color: isLowTime
-                        ? const Color(0xFFFCA5A5)
-                        : QuizPlayColors.creamGold,
+                    color: QuizPlayColors.creamGold,
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '${remainingSeconds}s',
-                    style: TextStyle(
+                    _formatElapsed(elapsedSeconds),
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: isLowTime
-                          ? const Color(0xFFFCA5A5)
-                          : QuizPlayColors.creamGold,
+                      color: QuizPlayColors.creamGold,
                     ),
                   ),
                 ],

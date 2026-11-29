@@ -7,7 +7,9 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
   final int powerExtraTimeRemaining;
   final int powerDoublePointsRemaining;
   final int powerPiratesCompassRemaining;
+  final bool isPowerUsedOnQuestion;
   final bool is5050UsedOnQuestion;
+  final bool isExtraTimeUsedOnQuestion;
   final bool isDoublePointsActive;
   final bool isPiratesCompassUsedOnQuestion;
   final VoidCallback onUse5050;
@@ -21,7 +23,9 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
     required this.powerExtraTimeRemaining,
     required this.powerDoublePointsRemaining,
     required this.powerPiratesCompassRemaining,
+    this.isPowerUsedOnQuestion = false,
     required this.is5050UsedOnQuestion,
+    this.isExtraTimeUsedOnQuestion = false,
     required this.isDoublePointsActive,
     required this.isPiratesCompassUsedOnQuestion,
     required this.onUse5050,
@@ -79,11 +83,17 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Pilih kekuatan khusus untuk membantumu di soal ini',
+            isPowerUsedOnQuestion
+                ? 'Kamu sudah menggunakan 1 Power pada soal ini (maksimal 1 Power / soal).'
+                : 'Pilih 1 kekuatan khusus untuk membantumu di soal ini (maks 1 Power / soal)',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 12.5,
-              color: Colors.white.withValues(alpha: 0.7),
+              fontWeight:
+                  isPowerUsedOnQuestion ? FontWeight.w700 : FontWeight.w500,
+              color: isPowerUsedOnQuestion
+                  ? const Color(0xFFFACC15)
+                  : Colors.white.withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 18),
@@ -94,16 +104,18 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
             subtitle: 'Hapus 2 pilihan jawaban yang salah',
             remaining: power5050Remaining,
             alreadyUsedOnQuestion: is5050UsedOnQuestion,
+            lockedBySinglePowerRule: isPowerUsedOnQuestion,
             onTap: onUse5050,
           ),
           const SizedBox(height: 10),
           _buildPowerOptionTile(
             icon: Icons.more_time_rounded,
             badgeColor: const Color(0xFF93BE79),
-            title: '+15 Detik',
-            subtitle: 'Tambah waktu pengerjaan soal ini',
+            title: '-15 Detik Waktu',
+            subtitle: 'Kurangi catatan durasi pengerjaan 15 detik',
             remaining: powerExtraTimeRemaining,
-            alreadyUsedOnQuestion: false,
+            alreadyUsedOnQuestion: isExtraTimeUsedOnQuestion,
+            lockedBySinglePowerRule: isPowerUsedOnQuestion,
             onTap: onUseExtraTime,
           ),
           const SizedBox(height: 10),
@@ -114,6 +126,7 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
             subtitle: 'Tunjuk 1 Opsi Salah',
             remaining: powerPiratesCompassRemaining,
             alreadyUsedOnQuestion: isPiratesCompassUsedOnQuestion,
+            lockedBySinglePowerRule: isPowerUsedOnQuestion,
             onTap: onUsePiratesCompass,
           ),
           const SizedBox(height: 10),
@@ -124,6 +137,7 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
             subtitle: 'Gandakan skor jika jawabanmu benar',
             remaining: powerDoublePointsRemaining,
             alreadyUsedOnQuestion: isDoublePointsActive,
+            lockedBySinglePowerRule: isPowerUsedOnQuestion,
             onTap: onUseDoublePoints,
           ),
         ],
@@ -138,9 +152,17 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
     required String subtitle,
     required int remaining,
     required bool alreadyUsedOnQuestion,
+    required bool lockedBySinglePowerRule,
     required VoidCallback onTap,
   }) {
-    final bool canUse = remaining > 0 && !alreadyUsedOnQuestion;
+    final bool canUse =
+        remaining > 0 && !alreadyUsedOnQuestion && !lockedBySinglePowerRule;
+
+    final String resolvedSubtitle = alreadyUsedOnQuestion
+        ? 'Sudah aktif di soal ini'
+        : (lockedBySinglePowerRule
+            ? 'Terkunci (1 Power sudah dipakai di soal ini)'
+            : subtitle);
 
     return GestureDetector(
       onTap: canUse ? onTap : null,
@@ -189,9 +211,7 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      alreadyUsedOnQuestion
-                          ? 'Sudah aktif di soal ini'
-                          : subtitle,
+                      resolvedSubtitle,
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.white.withValues(alpha: 0.72),

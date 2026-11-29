@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/models/quiz_question_model.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/services/quiz_api_service.dart';
 
-/// Controller yang mengelola seluruh state, timer, power-up, dan komunikasi API
-/// untuk sesi permainan kuis (`QuizPlayScreen`), sehingga file screen utama tetap ringkas.
+/// Controller yang mengelola seluruh state, stopwatch hitung maju, power-up (maks 1 per soal),
+/// dan komunikasi API untuk sesi permainan kuis (`QuizPlayScreen`).
 class QuizPlaySessionController extends ChangeNotifier {
-  static const int maxSecondsPerQuestion = 60;
-
   final int? quizId;
   final String? arc;
   final int levelNumber;
@@ -17,18 +15,21 @@ class QuizPlaySessionController extends ChangeNotifier {
 
   List<QuizPlayQuestionModel> questions;
 
-  Timer? _countdownTimer;
+  Timer? _elapsedTimer;
   Timer? _autoNextTimer;
   bool _disposed = false;
 
   bool isLoadingApi = false;
   int currentIndex = 0;
-  int remainingSeconds = maxSecondsPerQuestion;
+
+  /// Waktu pengerjaan berjalan maju (detik) dari 00:00 hingga level selesai.
   int elapsedSeconds = 0;
+
   int gemsScore = 0;
   int correctCount = 0;
   int? submittedStars;
   double? submittedNilai;
+  int? submittedDurationSeconds;
 
   int? selectedOptionIndex;
   bool isAnswerLocked = false;
@@ -40,10 +41,16 @@ class QuizPlaySessionController extends ChangeNotifier {
   int powerExtraTimeRemaining = 0;
   int powerDoublePointsRemaining = 0;
   int powerPiratesCompassRemaining = 0;
+
   Set<int> eliminatedOptions = {};
   bool isDoublePointsActive = false;
   bool isPiratesCompassUsedOnQuestion = false;
+  bool isExtraTimeUsedOnQuestion = false;
   String? currentHintText;
+
+  /// Menyimpan daftar index soal yang sudah pernah memakai 1 power pada sesi ini.
+  /// Aturan: Setiap soal hanya boleh menggunakan maksimal 1 power.
+  final Set<int> _questionsWithPowerUsed = {};
   Map<int, Map<String, dynamic>> _questionStates = {};
 
   final VoidCallback? onQuizFinished;
@@ -69,6 +76,15 @@ class QuizPlaySessionController extends ChangeNotifier {
       powerExtraTimeRemaining +
       powerDoublePointsRemaining +
       powerPiratesCompassRemaining;
+
+  /// Bernilai `true` jika soal yang sedang aktif sudah menggunakan 1 power
+  /// (baik dari klik di sesi ini maupun dari `question_states` server).
+  bool get isPowerUsedOnCurrentQuestion =>
+      _questionsWithPowerUsed.contains(currentIndex) ||
+      eliminatedOptions.isNotEmpty ||
+      isDoublePointsActive ||
+      isPiratesCompassUsedOnQuestion ||
+      isExtraTimeUsedOnQuestion;
 
   void _safeNotify() {
     if (!_disposed) notifyListeners();
@@ -137,29 +153,22 @@ class QuizPlaySessionController extends ChangeNotifier {
 
   void startQuiz() {
     isQuizStarted = true;
+    elapsedSeconds = 0;
     _safeNotify();
-    startQuestionTimer();
+    _resumeElapsedTimer();
   }
 
-  void startQuestionTimer() {
-    _countdownTimer?.cancel();
-    remainingSeconds = maxSecondsPerQuestion;
-    _safeNotify();
-
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (_disposed) return;
+  void _resumeElapsedTimer() {
+    _elapsedTimer?.cancel();
+    _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_disposed || !isQuizStarted) return;
       elapsedSeconds++;
-      if (remainingSeconds > 1) {
-        remainingSeconds--;
-        _safeNotify();
-      } else {
-        remainingSeconds = 0;
-        isAnswerLocked = true;
-        _safeNotify();
-        timer.cancel();
-        _scheduleNextQuestion();
-      }
+      _safeNotify();
     });
+  }
+
+  void _pauseElapsedTimer() {
+    _elapsedTimer?.cancel();
   }
 
   void selectOption(int optionIndex) {
@@ -169,7 +178,7 @@ class QuizPlaySessionController extends ChangeNotifier {
       return;
     }
 
-    _countdownTimer?.cancel();
+    _pauseElapsedTimer();
     final currentQ = currentQuestion;
     final selectedKey = currentQ.keyAt(optionIndex);
     if (currentQ.id != null) {
@@ -213,17 +222,21 @@ class QuizPlaySessionController extends ChangeNotifier {
         eliminatedOptions = {};
         isDoublePointsActive = false;
         isPiratesCompassUsedOnQuestion = false;
+        isExtraTimeUsedOnQuestion = false;
         currentHintText = null;
         _safeNotify();
         applyQuestionStateForCurrentQuestion();
-        startQuestionTimer();
+        _resumeElapsedTimer();
       } else {
+        _pauseElapsedTimer();
         onQuizFinished?.call();
       }
     });
   }
 
   Future<void> submitFinalAnswers() async {
+    _pauseElapsedTimer();
+    submittedDurationSeconds = elapsedSeconds;
     if (quizId == null || submittedAnswers.isEmpty) return;
 
     try {
@@ -240,6 +253,9 @@ class QuizPlaySessionController extends ChangeNotifier {
         gemsScore = submitResult.koinDidapat;
         submittedStars = submitResult.bintang;
         submittedNilai = submitResult.nilai;
+        if (submitResult.durasiDetik > 0) {
+          submittedDurationSeconds = submitResult.durasiDetik;
+        }
         _safeNotify();
       }
     } on QuizApiException catch (e) {
@@ -253,14 +269,18 @@ class QuizPlaySessionController extends ChangeNotifier {
     isAnswerLocked = false;
     correctCount = 0;
     gemsScore = 0;
+    elapsedSeconds = 0;
     submittedStars = null;
     submittedNilai = null;
+    submittedDurationSeconds = null;
     eliminatedOptions = {};
     isDoublePointsActive = false;
     isPiratesCompassUsedOnQuestion = false;
+    isExtraTimeUsedOnQuestion = false;
     currentHintText = null;
+    _questionsWithPowerUsed.clear();
     _safeNotify();
-    startQuestionTimer();
+    _resumeElapsedTimer();
   }
 
   void applyQuestionStateForCurrentQuestion() {
@@ -268,7 +288,8 @@ class QuizPlaySessionController extends ChangeNotifier {
     final soalId = currentQuestion.id;
     if (soalId == null) return;
     final state = _questionStates[soalId];
-    if (state != null) {
+    if (state != null && state.isNotEmpty) {
+      _questionsWithPowerUsed.add(currentIndex);
       applyEffectPayload(state);
     }
   }
@@ -300,9 +321,17 @@ class QuizPlaySessionController extends ChangeNotifier {
     }
 
     final rawHint = (effect['hint_text'] ?? '').toString().trim();
+    final hasTwoX = rawEffect['two_x_score'] == true ||
+        rawEffect['double_side_knife'] == true ||
+        effect['score_multiplier'] == 2;
 
     if (newIndices.isNotEmpty) {
       eliminatedOptions = {...eliminatedOptions, ...newIndices};
+      _questionsWithPowerUsed.add(currentIndex);
+    }
+    if (hasTwoX) {
+      isDoublePointsActive = true;
+      _questionsWithPowerUsed.add(currentIndex);
     }
     if (selectedOptionIndex != null &&
         eliminatedOptions.contains(selectedOptionIndex)) {
@@ -319,6 +348,7 @@ class QuizPlaySessionController extends ChangeNotifier {
     if (rawHint.isNotEmpty) {
       currentHintText = rawHint;
       isPiratesCompassUsedOnQuestion = true;
+      _questionsWithPowerUsed.add(currentIndex);
     }
     _safeNotify();
 
@@ -333,8 +363,19 @@ class QuizPlaySessionController extends ChangeNotifier {
     }
   }
 
+  bool _guardSinglePowerPerQuestion() {
+    if (isPowerUsedOnCurrentQuestion) {
+      onShowSnackBar?.call(
+        'Hanya boleh menggunakan 1 Power pada setiap soal!',
+        bgColor: const Color(0xFFB45309),
+      );
+      return false;
+    }
+    return true;
+  }
+
   Future<void> usePower5050() async {
-    if (power5050Remaining <= 0 || eliminatedOptions.isNotEmpty) return;
+    if (power5050Remaining <= 0 || !_guardSinglePowerPerQuestion()) return;
 
     final currentQ = currentQuestion;
     if (quizId != null && currentQ.id != null) {
@@ -345,7 +386,11 @@ class QuizPlaySessionController extends ChangeNotifier {
           powerKode: 'remove_wrong_answer',
         );
         power5050Remaining--;
+        _questionsWithPowerUsed.add(currentIndex);
         applyEffectPayload(effect);
+        return;
+      } on QuizApiException catch (e) {
+        onShowSnackBar?.call(e.message);
         return;
       } catch (_) {}
     }
@@ -356,12 +401,13 @@ class QuizPlaySessionController extends ChangeNotifier {
       ..shuffle();
 
     power5050Remaining--;
+    _questionsWithPowerUsed.add(currentIndex);
     eliminatedOptions = wrongIndices.take(2).toSet();
     _safeNotify();
   }
 
   Future<void> usePowerPiratesCompass() async {
-    if (powerPiratesCompassRemaining <= 0 || isPiratesCompassUsedOnQuestion) {
+    if (powerPiratesCompassRemaining <= 0 || !_guardSinglePowerPerQuestion()) {
       return;
     }
 
@@ -375,6 +421,7 @@ class QuizPlaySessionController extends ChangeNotifier {
         );
         powerPiratesCompassRemaining--;
         isPiratesCompassUsedOnQuestion = true;
+        _questionsWithPowerUsed.add(currentIndex);
         applyEffectPayload(effect, showCompassToast: true);
         return;
       } on QuizApiException catch (e) {
@@ -397,6 +444,7 @@ class QuizPlaySessionController extends ChangeNotifier {
 
     powerPiratesCompassRemaining--;
     isPiratesCompassUsedOnQuestion = true;
+    _questionsWithPowerUsed.add(currentIndex);
     eliminatedOptions = {...eliminatedOptions, pickedIdx};
     if (selectedOptionIndex == pickedIdx) {
       selectedOptionIndex = null;
@@ -412,48 +460,61 @@ class QuizPlaySessionController extends ChangeNotifier {
     );
   }
 
-  void usePowerExtraTime() {
-    if (powerExtraTimeRemaining <= 0) return;
+  Future<void> usePowerExtraTime() async {
+    if (powerExtraTimeRemaining <= 0 || !_guardSinglePowerPerQuestion()) return;
 
     final currentQ = currentQuestion;
     if (quizId != null && currentQ.id != null) {
-      unawaited(
-        QuizApiService.usePower(
+      try {
+        await QuizApiService.usePower(
           quizId: quizId!,
           soalId: currentQ.id!,
           powerKode: 'second_chance',
-        ).catchError((_) => <String, dynamic>{}),
-      );
+        );
+      } on QuizApiException catch (e) {
+        onShowSnackBar?.call(e.message);
+        return;
+      } catch (_) {}
     }
 
     powerExtraTimeRemaining--;
-    remainingSeconds += 15;
+    isExtraTimeUsedOnQuestion = true;
+    _questionsWithPowerUsed.add(currentIndex);
+    // Karena waktu hitung maju (durasi pengerjaan), power waktu mengurangi
+    // catatan waktu pengerjaan sebesar 15 detik (minimal 0 detik).
+    elapsedSeconds = (elapsedSeconds - 15).clamp(0, 999999);
     _safeNotify();
   }
 
   Future<void> usePowerDoublePoints() async {
-    if (powerDoublePointsRemaining <= 0 || isDoublePointsActive) return;
+    if (powerDoublePointsRemaining <= 0 || !_guardSinglePowerPerQuestion()) {
+      return;
+    }
 
     final currentQ = currentQuestion;
     if (quizId != null && currentQ.id != null) {
-      unawaited(
-        QuizApiService.usePower(
+      try {
+        await QuizApiService.usePower(
           quizId: quizId!,
           soalId: currentQ.id!,
           powerKode: 'two_x_score',
-        ).catchError((_) => <String, dynamic>{}),
-      );
+        );
+      } on QuizApiException catch (e) {
+        onShowSnackBar?.call(e.message);
+        return;
+      } catch (_) {}
     }
 
     powerDoublePointsRemaining--;
     isDoublePointsActive = true;
+    _questionsWithPowerUsed.add(currentIndex);
     _safeNotify();
   }
 
   @override
   void dispose() {
     _disposed = true;
-    _countdownTimer?.cancel();
+    _elapsedTimer?.cancel();
     _autoNextTimer?.cancel();
     super.dispose();
   }
