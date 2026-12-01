@@ -22,6 +22,10 @@ class StudentProfileModel {
   final String? waliKelas;
   final String? semester;
   final List<String> mapelDiampu;
+  final String? emailGoogle;
+  final String? emailGoogleVerifiedAt;
+  final int googleEmailChangeCooldownSeconds;
+  final String? googleEmailChangeCooldownLabel;
 
   const StudentProfileModel({
     required this.name,
@@ -45,6 +49,10 @@ class StudentProfileModel {
     this.waliKelas,
     this.semester,
     this.mapelDiampu = const [],
+    this.emailGoogle,
+    this.emailGoogleVerifiedAt,
+    this.googleEmailChangeCooldownSeconds = 0,
+    this.googleEmailChangeCooldownLabel,
   });
 
   const StudentProfileModel.empty()
@@ -68,12 +76,23 @@ class StudentProfileModel {
         agama = null,
         waliKelas = null,
         semester = null,
-        mapelDiampu = const [];
+        mapelDiampu = const [],
+        emailGoogle = null,
+        emailGoogleVerifiedAt = null,
+        googleEmailChangeCooldownSeconds = 0,
+        googleEmailChangeCooldownLabel = null;
 
   bool get isGuru => role.toLowerCase() == 'guru';
   bool get isSiswa => role.toLowerCase() == 'siswa';
   bool get isActive => status.toLowerCase() == 'aktif';
   bool get isEmpty => name.trim().isEmpty && username.trim().isEmpty;
+  bool get hasVerifiedGoogleEmail =>
+      emailGoogle != null &&
+      emailGoogle!.trim().isNotEmpty &&
+      emailGoogleVerifiedAt != null &&
+      emailGoogleVerifiedAt!.trim().isNotEmpty;
+  bool get isGoogleEmailChangeCoolingDown =>
+      googleEmailChangeCooldownSeconds > 0;
 
   StudentProfileModel copyWith({
     String? name,
@@ -97,6 +116,10 @@ class StudentProfileModel {
     String? waliKelas,
     String? semester,
     List<String>? mapelDiampu,
+    String? emailGoogle,
+    String? emailGoogleVerifiedAt,
+    int? googleEmailChangeCooldownSeconds,
+    String? googleEmailChangeCooldownLabel,
   }) {
     return StudentProfileModel(
       name: name ?? this.name,
@@ -120,6 +143,13 @@ class StudentProfileModel {
       waliKelas: waliKelas ?? this.waliKelas,
       semester: semester ?? this.semester,
       mapelDiampu: mapelDiampu ?? this.mapelDiampu,
+      emailGoogle: emailGoogle ?? this.emailGoogle,
+      emailGoogleVerifiedAt:
+          emailGoogleVerifiedAt ?? this.emailGoogleVerifiedAt,
+      googleEmailChangeCooldownSeconds: googleEmailChangeCooldownSeconds ??
+          this.googleEmailChangeCooldownSeconds,
+      googleEmailChangeCooldownLabel: googleEmailChangeCooldownLabel ??
+          this.googleEmailChangeCooldownLabel,
     );
   }
 
@@ -257,6 +287,18 @@ class StudentProfileModel {
             .trim();
     final rawAvatar =
         (userMap['avatar_url'] ?? detail?['avatar_url'])?.toString().trim();
+    final rawEmailGoogle = detail?['email_google']?.toString().trim();
+    final rawEmailGoogleVerifiedAt =
+        detail?['email_google_verified_at']?.toString().trim();
+    final policyMap = data['google_email_policy'] is Map
+        ? Map<String, dynamic>.from(data['google_email_policy'] as Map)
+        : null;
+    final changeCooldownSeconds = int.tryParse(
+          (policyMap?['change_cooldown_seconds'] ?? '0').toString(),
+        ) ??
+        0;
+    final rawChangeCooldownLabel =
+        policyMap?['change_cooldown_label']?.toString().trim();
 
     return StudentProfileModel(
       name: name.isNotEmpty ? name : username,
@@ -281,6 +323,20 @@ class StudentProfileModel {
       agama: (rawAgama != null && rawAgama.isNotEmpty) ? rawAgama : null,
       waliKelas: waliKelas,
       mapelDiampu: mapelDiampu,
+      emailGoogle: (rawEmailGoogle != null && rawEmailGoogle.isNotEmpty)
+          ? rawEmailGoogle
+          : null,
+      emailGoogleVerifiedAt:
+          (rawEmailGoogleVerifiedAt != null &&
+                  rawEmailGoogleVerifiedAt.isNotEmpty)
+              ? rawEmailGoogleVerifiedAt
+              : null,
+      googleEmailChangeCooldownSeconds:
+          changeCooldownSeconds > 0 ? changeCooldownSeconds : 0,
+      googleEmailChangeCooldownLabel:
+          (rawChangeCooldownLabel != null && rawChangeCooldownLabel.isNotEmpty)
+              ? rawChangeCooldownLabel
+              : null,
     );
   }
 

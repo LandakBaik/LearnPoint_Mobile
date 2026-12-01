@@ -42,6 +42,10 @@ class ApiConfig {
   // Endpoints Auth & Identity
   // ==========================================
   static String get loginEndpoint => '$baseUrl/login';
+  static String get passwordOtpEndpoint => '$baseUrl/password/otp';
+  static String get passwordVerifyOtpEndpoint =>
+      '$baseUrl/password/verify-otp';
+  static String get passwordResetEndpoint => '$baseUrl/password/reset';
   static String get logoutEndpoint => '$baseUrl/logout';
   static String get meEndpoint => '$baseUrl/me';
   static String get userEndpoint => '$baseUrl/user';
@@ -61,6 +65,12 @@ class ApiConfig {
   // ==========================================
   static String get profileEndpoint => '$baseUrl/profile';
   static String get profilePasswordEndpoint => '$baseUrl/profile/password';
+  static String get profileGoogleEmailLinkEndpoint =>
+      '$baseUrl/profile/google-email/link';
+  static String get profileGoogleEmailVerifyEndpoint =>
+      '$baseUrl/profile/google-email/verify';
+  static String get profileGoogleEmailCancelEndpoint =>
+      '$baseUrl/profile/google-email/cancel';
 
   // ==========================================
   // Endpoints Notifikasi Interaktif

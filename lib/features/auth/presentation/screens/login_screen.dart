@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:learnpoint_mobile/core/config/api_config.dart';
 import 'package:learnpoint_mobile/core/services/push_notification_service.dart';
 import 'package:learnpoint_mobile/features/auth/data/auth_service.dart';
+import 'package:learnpoint_mobile/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:learnpoint_mobile/core/services/storage_service.dart';
 import 'package:learnpoint_mobile/features/siswa/navigation/siswa_main_shell.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
@@ -232,20 +233,34 @@ class _LoginState extends State<Login> {
     );
   }
 
-  void _showForgotPassword() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Forgot Password?'),
-        content: const Text(
-          'Hubungi administrator sekolah untuk mengatur ulang kata sandi akun Anda.',
+  Future<void> _showForgotPassword() async {
+    final resetNis = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (context) => ForgotPasswordScreen(
+          initialNis: _usernameController.text.trim().isNotEmpty
+              ? _usernameController.text.trim()
+              : null,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
-          ),
-        ],
+      ),
+    );
+
+    if (!mounted || resetNis == null || resetNis.isEmpty) return;
+
+    setState(() {
+      _usernameController.text = resetNis;
+      _passwordController.clear();
+    });
+    _passwordFocus.requestFocus();
+
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Kata sandi berhasil diubah! Silakan login menggunakan kata sandi baru Anda.',
+        ),
+        backgroundColor: Color(0xFF16A34A),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 5),
       ),
     );
   }

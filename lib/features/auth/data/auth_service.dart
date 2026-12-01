@@ -23,6 +23,26 @@ class AuthResult {
   });
 }
 
+class PasswordResetResult {
+  final bool success;
+  final String message;
+  final bool contactAdmin;
+  final String? reason;
+  final String? destination;
+  final String? nis;
+  final int resendAfterSeconds;
+
+  const PasswordResetResult({
+    required this.success,
+    required this.message,
+    this.contactAdmin = false,
+    this.reason,
+    this.destination,
+    this.nis,
+    this.resendAfterSeconds = 60,
+  });
+}
+
 class AuthService {
   /// Melakukan login ke API Laravel (/api/login) menggunakan Dio
   static Future<AuthResult> login({
@@ -205,6 +225,195 @@ class AuthService {
       }
     }
     await StorageService.clearAuth();
+  }
+
+  /// Tahap 1 Lupa Password: cek NIS & kirim kode OTP ke email Google tertaut (/api/password/otp).
+  static Future<PasswordResetResult> requestPasswordResetOtp({
+    required String nis,
+  }) async {
+    final trimmedNis = nis.trim();
+    try {
+      final response = await ApiConfig.dio.post(
+        '/password/otp',
+        data: {'nis': trimmedNis},
+        options: Options(receiveTimeout: const Duration(seconds: 25)),
+      );
+
+      final body = _normalizeData(response.data);
+      final data = body['data'] is Map
+          ? Map<String, dynamic>.from(body['data'] as Map)
+          : <String, dynamic>{};
+
+      if (body['success'] == true) {
+        return PasswordResetResult(
+          success: true,
+          message:
+              (body['message'] ?? 'Kode OTP telah dikirim ke email Google Anda.')
+                  .toString(),
+          destination: data['destination']?.toString(),
+          nis: (data['nis'] ?? trimmedNis).toString(),
+          resendAfterSeconds: int.tryParse(
+                (data['resend_after_seconds'] ?? '60').toString(),
+              ) ??
+              60,
+        );
+      }
+
+      return PasswordResetResult(
+        success: false,
+        message: (body['message'] ?? 'Gagal mengirim kode OTP.').toString(),
+        contactAdmin: data['contact_admin'] == true,
+        reason: data['reason']?.toString(),
+      );
+    } on DioException catch (e) {
+      return _mapPasswordResetDioError(
+        e,
+        fallbackMessage: 'Gagal mengirim kode OTP.',
+      );
+    } catch (e) {
+      return PasswordResetResult(
+        success: false,
+        message: 'Terjadi kesalahan: $e',
+      );
+    }
+  }
+
+  /// Tahap 2 Lupa Password: verifikasi kode OTP 6 digit (/api/password/verify-otp).
+  static Future<PasswordResetResult> verifyPasswordResetOtp({
+    required String nis,
+    required String otp,
+  }) async {
+    try {
+      final response = await ApiConfig.dio.post(
+        '/password/verify-otp',
+        data: {
+          'nis': nis.trim(),
+          'otp': otp.trim(),
+        },
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
+      );
+
+      final body = _normalizeData(response.data);
+      if (body['success'] == true) {
+        return PasswordResetResult(
+          success: true,
+          message: (body['message'] ??
+                  'Kode OTP valid. Silakan buat kata sandi baru.')
+              .toString(),
+          nis: nis.trim(),
+        );
+      }
+
+      return PasswordResetResult(
+        success: false,
+        message: (body['message'] ?? 'Kode OTP tidak valid.').toString(),
+      );
+    } on DioException catch (e) {
+      return _mapPasswordResetDioError(
+        e,
+        fallbackMessage: 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+      );
+    } catch (e) {
+      return PasswordResetResult(
+        success: false,
+        message: 'Terjadi kesalahan: $e',
+      );
+    }
+  }
+
+  /// Tahap 3 Lupa Password: simpan kata sandi baru (/api/password/reset).
+  static Future<PasswordResetResult> resetPasswordWithOtp({
+    required String nis,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await ApiConfig.dio.post(
+        '/password/reset',
+        data: {
+          'nis': nis.trim(),
+          'otp': otp.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        },
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
+      );
+
+      final body = _normalizeData(response.data);
+      if (body['success'] == true) {
+        return PasswordResetResult(
+          success: true,
+          message: (body['message'] ??
+                  'Kata sandi berhasil diubah. Silakan masuk kembali.')
+              .toString(),
+          nis: nis.trim(),
+        );
+      }
+
+      return PasswordResetResult(
+        success: false,
+        message:
+            (body['message'] ?? 'Gagal mengubah kata sandi.').toString(),
+      );
+    } on DioException catch (e) {
+      return _mapPasswordResetDioError(
+        e,
+        fallbackMessage: 'Gagal mengubah kata sandi.',
+      );
+    } catch (e) {
+      return PasswordResetResult(
+        success: false,
+        message: 'Terjadi kesalahan: $e',
+      );
+    }
+  }
+
+  static PasswordResetResult _mapPasswordResetDioError(
+    DioException e, {
+    required String fallbackMessage,
+  }) {
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
+        e.type == DioExceptionType.receiveTimeout) {
+      return const PasswordResetResult(
+        success: false,
+        message: 'Koneksi ke server timeout. Periksa koneksi internet Anda.',
+      );
+    }
+
+    if (e.type == DioExceptionType.connectionError) {
+      return PasswordResetResult(
+        success: false,
+        message:
+            'Tidak dapat terhubung ke server (${ApiConfig.baseUrl}). Pastikan backend Laravel berjalan.',
+      );
+    }
+
+    final body = _normalizeData(e.response?.data);
+    final data = body['data'] is Map
+        ? Map<String, dynamic>.from(body['data'] as Map)
+        : <String, dynamic>{};
+
+    String errorMsg = body['message']?.toString() ?? fallbackMessage;
+    if (body['errors'] is Map) {
+      final errorsMap = Map<String, dynamic>.from(body['errors'] as Map);
+      if (errorsMap.isNotEmpty) {
+        final firstError = errorsMap.values.first;
+        if (firstError is List && firstError.isNotEmpty) {
+          errorMsg = firstError.first.toString();
+        } else if (firstError != null) {
+          errorMsg = firstError.toString();
+        }
+      }
+    }
+
+    return PasswordResetResult(
+      success: false,
+      message: errorMsg,
+      contactAdmin: data['contact_admin'] == true,
+      reason: data['reason']?.toString(),
+    );
   }
 
   static Map<String, dynamic> _normalizeData(dynamic data) {

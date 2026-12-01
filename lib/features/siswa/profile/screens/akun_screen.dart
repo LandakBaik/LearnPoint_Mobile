@@ -7,6 +7,7 @@ import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/change_password_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/edit_profil_screen.dart';
+import 'package:learnpoint_mobile/features/siswa/profile/screens/link_google_email_screen.dart';
 
 class AkunScreen extends StatefulWidget {
   const AkunScreen({super.key});
@@ -41,6 +42,11 @@ class _AkunScreenState extends State<AkunScreen> {
     await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (context) => const Changepass()));
+  }
+
+  Future<void> _openLinkGoogleEmail() async {
+    final linked = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (context) => const LinkGoogleEmailScreen()));
+    if (linked == true && mounted) await _loadProfile();
   }
 
   @override
@@ -412,6 +418,20 @@ class _AkunScreenState extends State<AkunScreen> {
                             if (!isGuru) ...[
                               _buildDivider(),
                               _buildInfoRow(
+                                icon: currentProfile.hasVerifiedGoogleEmail
+                                    ? Icons.mark_email_read_rounded
+                                    : Icons.alternate_email_outlined,
+                                label: 'Email Google Pemulihan',
+                                value: currentProfile.hasVerifiedGoogleEmail
+                                    ? currentProfile.emailGoogle!
+                                    : 'Belum ditautkan',
+                                canCopy: currentProfile.hasVerifiedGoogleEmail,
+                                context: context,
+                              ),
+                            ],
+                            if (!isGuru) ...[
+                              _buildDivider(),
+                              _buildInfoRow(
                                 icon: Icons.cake_outlined,
                                 label: 'Tanggal Lahir',
                                 value: currentProfile.dateOfBirth,
@@ -736,6 +756,50 @@ class _AkunScreenState extends State<AkunScreen> {
                         ),
 
                         const SizedBox(height: 12),
+
+                        if (!isGuru) ...[
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _openLinkGoogleEmail,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor:
+                                    currentProfile.hasVerifiedGoogleEmail
+                                        ? const Color(0xFF059669)
+                                        : const Color(0xFF4338CA),
+                                side: BorderSide(
+                                  color: currentProfile.hasVerifiedGoogleEmail
+                                      ? const Color(0xFFA7F3D0)
+                                      : const Color(0xFFC7D2FE),
+                                  width: 1.4,
+                                ),
+                                backgroundColor:
+                                    currentProfile.hasVerifiedGoogleEmail
+                                        ? const Color(0xFFECFDF5)
+                                        : Colors.white,
+                                minimumSize: const Size(double.infinity, 48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              icon: Icon(
+                                currentProfile.hasVerifiedGoogleEmail
+                                    ? Icons.verified_rounded
+                                    : Icons.mark_email_read_outlined,
+                                size: 20,
+                              ),
+                              label: Text(
+                                currentProfile.hasVerifiedGoogleEmail
+                                    ? 'Email Google Tertaut'
+                                    : 'Tautkan Email Google (Opsional)',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
 
                         // ========================================
                         // TOMBOL LOGOUT

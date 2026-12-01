@@ -22,6 +22,24 @@ class ProfileException implements Exception {
   String toString() => 'ProfileException($statusCode): $message';
 }
 
+class GoogleEmailOtpResponse {
+  final String message;
+  final bool isChange;
+  final String destinationMasked;
+  final String destinationEmail;
+  final int expiresInSeconds;
+  final int resendAfterSeconds;
+
+  const GoogleEmailOtpResponse({
+    required this.message,
+    this.isChange = false,
+    required this.destinationMasked,
+    required this.destinationEmail,
+    this.expiresInSeconds = 600,
+    this.resendAfterSeconds = 60,
+  });
+}
+
 class ProfileService {
   static Future<StudentProfileModel>? _inFlightFetch;
 
@@ -190,6 +208,100 @@ class ProfileService {
       return (body['message'] ?? 'Kata sandi berhasil diperbarui.').toString();
     } on DioException catch (e) {
       throw _mapDioError(e, fallbackMessage: 'Gagal memperbarui kata sandi.');
+    }
+  }
+
+  static Future<GoogleEmailOtpResponse> requestGoogleEmailLink(
+    String emailGoogle, {
+    String? currentPassword,
+  }) async {
+    final token = await StorageService.getToken();
+    if (token == null || token.isEmpty) {
+      throw const ProfileException(
+        'Sesi login tidak ditemukan. Silakan login kembali.',
+        statusCode: 401,
+      );
+    }
+
+    final normalizedEmail = emailGoogle.trim().toLowerCase();
+    final payload = <String, dynamic>{'email_google': normalizedEmail};
+    if (currentPassword != null && currentPassword.isNotEmpty) {
+      payload['current_password'] = currentPassword;
+    }
+
+    try {
+      final response = await ApiConfig.dio.post(
+        '/profile/google-email/link',
+        data: payload,
+        options: Options(receiveTimeout: const Duration(seconds: 25)),
+      );
+      final body = _normalizeData(response.data);
+      if (body['success'] != true) {
+        throw ProfileException(
+          (body['message'] ?? 'Gagal mengirim kode verifikasi.').toString(),
+          statusCode: response.statusCode,
+        );
+      }
+
+      final data = body['data'] is Map
+          ? Map<String, dynamic>.from(body['data'] as Map)
+          : <String, dynamic>{};
+
+      return GoogleEmailOtpResponse(
+        message: (body['message'] ?? 'Kode verifikasi telah dikirim.').toString(),
+        isChange: data['is_change'] == true,
+        destinationMasked:
+            (data['destination'] ?? normalizedEmail).toString(),
+        destinationEmail:
+            (data['destination_email'] ?? normalizedEmail).toString(),
+        expiresInSeconds:
+            int.tryParse((data['expires_in_seconds'] ?? '600').toString()) ??
+                600,
+        resendAfterSeconds:
+            int.tryParse((data['resend_after_seconds'] ?? '60').toString()) ??
+                60,
+      );
+    } on DioException catch (e) {
+      throw _mapDioError(e, fallbackMessage: 'Gagal mengirim kode verifikasi.');
+    }
+  }
+
+  static Future<void> cancelGoogleEmailLink() async {
+    try {
+      await ApiConfig.dio.post(
+        '/profile/google-email/cancel',
+        options: Options(receiveTimeout: const Duration(seconds: 10)),
+      );
+    } catch (_) {
+      // Abaikan jika gagal jaringan; state lokal tetap direset
+    }
+  }
+
+  static Future<String> verifyGoogleEmail(String otp) async {
+    final token = await StorageService.getToken();
+    if (token == null || token.isEmpty) {
+      throw const ProfileException(
+        'Sesi login tidak ditemukan. Silakan login kembali.',
+        statusCode: 401,
+      );
+    }
+
+    try {
+      final response = await ApiConfig.dio.post(
+        '/profile/google-email/verify',
+        data: {'otp': otp.trim()},
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
+      );
+      final body = _normalizeData(response.data);
+      if (body['success'] != true) {
+        throw ProfileException(
+          (body['message'] ?? 'Kode verifikasi tidak valid.').toString(),
+          statusCode: response.statusCode,
+        );
+      }
+      return (body['message'] ?? 'Email Google berhasil ditautkan.').toString();
+    } on DioException catch (e) {
+      throw _mapDioError(e, fallbackMessage: 'Gagal memverifikasi kode.');
     }
   }
 
