@@ -182,7 +182,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.byType(BottomNavSiswa), findsOneWidget);
-      expect(profileProvider.profile?.nama, 'Auto Login Siswa');
+      expect(profileProvider.profile?.name, 'Auto Login Siswa');
       expect(pendingNavigationConsumed, isTrue);
     });
   });

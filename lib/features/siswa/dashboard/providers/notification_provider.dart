@@ -79,7 +79,7 @@ class NotificationProvider extends ChangeNotifier {
     if (index < 0 || _notifications[index].isRead) return;
     final previous = _notifications[index];
     _notifications[index] = previous.copyWith(isRead: true);
-    _unreadCount = (_unreadCount - 1).clamp(0, _unreadCount) as int;
+    _unreadCount = (_unreadCount - 1).clamp(0, _unreadCount);
     notifyListeners();
     try {
       _notifications[index] = await _service.markAsRead(id);
