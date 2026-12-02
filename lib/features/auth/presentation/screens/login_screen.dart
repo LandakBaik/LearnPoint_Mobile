@@ -109,25 +109,13 @@ class _LoginState extends State<Login> {
           ),
         );
 
-        if (user != null && user.isSiswa) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const BottomNavSiswa()),
-          );
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            PushNotificationService.instance.consumePendingNavigation();
-          });
-        } else if (user != null && user.isGuru) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const BottomNavSiswa()),
-          );
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const BottomNavSiswa()),
-          );
-        }
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const BottomNavSiswa()),
+        );
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          PushNotificationService.instance.consumePendingNavigation();
+        });
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

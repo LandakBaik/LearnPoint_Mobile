@@ -110,70 +110,7 @@ class ProfileService {
     }
   }
 
-  /// Memperbarui data kontak/biodata Guru via `PUT /api/profile`.
-  /// Catatan API Laravel: hanya role Guru yang diperbolehkan mengubah `nomor_telepon`,
-  /// `jenis_kelamin`, atau `password` (wajib menyertakan `current_password` jika mengganti password).
-  static Future<StudentProfileModel> updateGuruProfile({
-    String? nomorTelepon,
-    String? jenisKelamin,
-    String? currentPassword,
-    String? password,
-    String? passwordConfirmation,
-  }) async {
-    final token = await StorageService.getToken();
-    if (token == null || token.isEmpty) {
-      throw const ProfileException(
-        'Sesi login tidak ditemukan. Silakan login kembali.',
-        statusCode: 401,
-      );
-    }
-
-    final payload = <String, dynamic>{};
-    if (nomorTelepon != null) {
-      payload['nomor_telepon'] = nomorTelepon.trim();
-    }
-    if (jenisKelamin != null && jenisKelamin.trim().isNotEmpty) {
-      payload['jenis_kelamin'] = jenisKelamin.trim();
-    }
-    if (password != null && password.isNotEmpty) {
-      if (currentPassword != null && currentPassword.isNotEmpty) {
-        payload['current_password'] = currentPassword;
-      }
-      payload['password'] = password;
-      payload['password_confirmation'] = passwordConfirmation ?? password;
-    }
-
-    try {
-      final response = await ApiConfig.dio.put(
-        '/profile',
-        data: payload,
-      );
-
-      final body = _normalizeData(response.data);
-      if (body['success'] != true) {
-        throw ProfileException(
-          (body['message'] ?? 'Gagal memperbarui profil.').toString(),
-          statusCode: response.statusCode,
-        );
-      }
-
-      // Refresh full profile agar relasi guruMapels/kelas tetap lengkap
-      try {
-        return await fetchProfile();
-      } catch (_) {
-        final data = body['data'];
-        if (data is Map<String, dynamic>) {
-          await StorageService.saveProfileJson(data);
-          return StudentProfileModel.fromProfileApi(data);
-        }
-        rethrow;
-      }
-    } on DioException catch (e) {
-      throw _mapDioError(e, fallbackMessage: 'Gagal memperbarui profil.');
-    }
-  }
-
-  /// Memperbarui kata sandi akun via `PUT /api/profile/password` (Guru & Siswa).
+  /// Memperbarui kata sandi akun via `PUT /api/profile/password` (Siswa).
   static Future<String> updatePassword({
     required String currentPassword,
     required String newPassword,

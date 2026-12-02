@@ -5,30 +5,19 @@ import 'package:learnpoint_mobile/shared/models/user_model.dart';
 
 typedef LoadCachedProfileFn = Future<StudentProfileModel?> Function();
 typedef FetchProfileRemoteFn = Future<StudentProfileModel> Function();
-typedef UpdateGuruProfileRemoteFn = Future<StudentProfileModel> Function({
-  String? nomorTelepon,
-  String? jenisKelamin,
-  String? currentPassword,
-  String? password,
-  String? passwordConfirmation,
-});
 
 /// Shared state (Provider) untuk data profil pengguna lintas halaman.
 class ProfileProvider extends ChangeNotifier {
   final LoadCachedProfileFn _loadCachedProfile;
   final FetchProfileRemoteFn _fetchProfileRemote;
-  final UpdateGuruProfileRemoteFn _updateGuruProfileRemote;
 
   ProfileProvider({
     LoadCachedProfileFn? loadCachedProfile,
     FetchProfileRemoteFn? fetchProfileRemote,
-    UpdateGuruProfileRemoteFn? updateGuruProfileRemote,
   })  : _loadCachedProfile =
             loadCachedProfile ?? ProfileService.loadCachedProfile,
         _fetchProfileRemote =
-            fetchProfileRemote ?? ProfileService.fetchProfile,
-        _updateGuruProfileRemote =
-            updateGuruProfileRemote ?? ProfileService.updateGuruProfile;
+            fetchProfileRemote ?? ProfileService.fetchProfile;
 
   StudentProfileModel? _profile;
   bool _isLoading = false;
@@ -97,26 +86,5 @@ class ProfileProvider extends ChangeNotifier {
       notifyListeners();
       return _profile;
     }
-  }
-
-  /// Memperbarui profil Guru dan langsung menyinkronkan ke seluruh UI pendengar.
-  Future<StudentProfileModel> updateGuruProfile({
-    String? nomorTelepon,
-    String? jenisKelamin,
-    String? currentPassword,
-    String? password,
-    String? passwordConfirmation,
-  }) async {
-    final updated = await _updateGuruProfileRemote(
-      nomorTelepon: nomorTelepon,
-      jenisKelamin: jenisKelamin,
-      currentPassword: currentPassword,
-      password: password,
-      passwordConfirmation: passwordConfirmation,
-    );
-    _profile = updated;
-    _errorMessage = null;
-    notifyListeners();
-    return updated;
   }
 }

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/change_password_screen.dart';
-import 'package:learnpoint_mobile/features/siswa/profile/services/profile_service.dart';
 
 class EditProfilScreen extends StatefulWidget {
   final StudentProfileModel? profile;
@@ -83,84 +82,9 @@ class _EditProfilScreenState extends State<EditProfilScreen> {
 
   Future<void> _saveProfile() async {
     FocusScope.of(context).unfocus();
-
-    if (!_isGuru) {
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const Changepass()),
-      );
-      return;
-    }
-
-    if (!(_formKey.currentState?.validate() ?? false)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Harap periksa kembali isian formulir yang belum valid.'),
-          backgroundColor: Color(0xFFEF4444),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    setState(() {
-      _isLoading = true;
-    });
-
-    try {
-      final cleanPhone =
-          _parentPhoneController.text.replaceAll(RegExp(r'[^0-9]'), '');
-      final updatedProfile =
-          await context.read<ProfileProvider>().updateGuruProfile(
-        nomorTelepon: cleanPhone.isEmpty ? null : cleanPhone,
-        jenisKelamin: _selectedGender,
-      );
-
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              Icon(Icons.check_circle_rounded, color: Colors.white),
-              SizedBox(width: 10),
-              Text('Profil guru berhasil diperbarui!'),
-            ],
-          ),
-          backgroundColor: Color(0xFF059669),
-          behavior: SnackBarBehavior.floating,
-          duration: Duration(seconds: 2),
-        ),
-      );
-
-      Navigator.of(context).pop(updatedProfile);
-    } on ProfileException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.message),
-          backgroundColor: const Color(0xFFEF4444),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal memperbarui profil: $e'),
-          backgroundColor: const Color(0xFFEF4444),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const Changepass()),
+    );
   }
 
   @override

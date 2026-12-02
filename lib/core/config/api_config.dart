@@ -61,7 +61,7 @@ class ApiConfig {
       '$baseUrl/file/jawaban/$nilaiId';
 
   // ==========================================
-  // Endpoints Profile (Guru & Siswa)
+  // Endpoints Profile (Siswa)
   // ==========================================
   static String get profileEndpoint => '$baseUrl/profile';
   static String get profilePasswordEndpoint => '$baseUrl/profile/password';
@@ -166,101 +166,6 @@ class ApiConfig {
       '$baseUrl/siswa/ujian/$ujianId/status-sesi';
   static String siswaUjianBukaKunciKodeEndpoint(int ujianId) =>
       '$baseUrl/siswa/ujian/$ujianId/buka-kunci-kode';
-
-  // ==========================================
-  // Endpoints Guru
-  // ==========================================
-  static String get guruDashboardEndpoint => '$baseUrl/guru/dashboard';
-  static String get guruJadwalEndpoint => '$baseUrl/guru/jadwal';
-
-  // Materi Guru
-  static String get guruMateriEndpoint => '$baseUrl/guru/materi';
-  static String get guruMateriOptionsEndpoint =>
-      '$baseUrl/guru/materi/options';
-  static String guruMateriDetailEndpoint(String idGrubMateri) =>
-      '$baseUrl/guru/materi/$idGrubMateri';
-
-  // Tugas Guru
-  static String get guruTugasEndpoint => '$baseUrl/guru/tugas';
-  static String get guruTugasOptionsEndpoint => '$baseUrl/guru/tugas/options';
-  static String guruTugasDetailEndpoint(dynamic id) =>
-      '$baseUrl/guru/tugas/$id';
-  static String guruTugasKunciJawabanEndpoint(dynamic id) =>
-      '$baseUrl/guru/tugas/$id/kunci-jawaban';
-  static String guruTugasJawabanSiswaEndpoint(
-    dynamic id,
-    dynamic pengumpulanId,
-  ) =>
-      '$baseUrl/guru/tugas/$id/jawaban-siswa/$pengumpulanId';
-  static String guruTugasNilaiEndpoint(dynamic id) =>
-      '$baseUrl/guru/tugas/$id/nilai';
-  static String guruPengumpulanNilaiEndpoint(dynamic id) =>
-      '$baseUrl/guru/pengumpulan/$id/nilai';
-
-  // Kuis Guru
-  static String get guruKuisEndpoint => '$baseUrl/guru/kuis';
-  static String get guruKuisOptionsEndpoint => '$baseUrl/guru/kuis/options';
-  static String get guruKuisBulkDestroyEndpoint =>
-      '$baseUrl/guru/kuis/bulk-destroy';
-  static String guruKuisDetailEndpoint(int quizId) =>
-      '$baseUrl/guru/kuis/$quizId';
-  static String guruKuisToggleStatusEndpoint(int quizId) =>
-      '$baseUrl/guru/kuis/$quizId/toggle-status';
-  static String guruKuisSoalEndpoint(int quizId) =>
-      '$baseUrl/guru/kuis/$quizId/soal';
-  static String guruKuisSoalDetailEndpoint(int quizId, int soalId) =>
-      '$baseUrl/guru/kuis/$quizId/soal/$soalId';
-
-  // Ujian Guru
-  static String get guruUjianEndpoint => '$baseUrl/guru/ujian';
-  static String get guruUjianOptionsEndpoint => '$baseUrl/guru/ujian/options';
-  static String get guruUjianStatusRealtimeEndpoint =>
-      '$baseUrl/guru/ujian/status-realtime';
-  static String get guruUjianLaporanEndpoint => '$baseUrl/guru/ujian-laporan';
-  static String guruUjianDetailEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId';
-  static String guruUjianPublishEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/publish';
-  static String guruUjianScheduleEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/schedule';
-  static String guruUjianUnpublishEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/unpublish';
-  static String guruUjianDuplicateEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/duplicate';
-  static String guruUjianToggleArchiveEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/toggle-archive';
-  static String guruUjianMonitoringEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/monitoring';
-  static String guruUjianMonitoringDataEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/monitoring/data';
-  static String guruUjianUnlockPesertaEndpoint(int ujianId, int seleksiId) =>
-      '$baseUrl/guru/ujian/$ujianId/peserta/$seleksiId/unlock';
-  static String guruUjianForceSubmitPesertaEndpoint(
-    int ujianId,
-    int seleksiId,
-  ) =>
-      '$baseUrl/guru/ujian/$ujianId/peserta/$seleksiId/force-submit';
-  static String guruUjianReopenPesertaEndpoint(int ujianId, int seleksiId) =>
-      '$baseUrl/guru/ujian/$ujianId/peserta/$seleksiId/reopen';
-  static String guruUjianResetTokenEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/reset-token';
-  static String guruUjianAturSesiEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/atur-sesi';
-  static String guruUjianRefreshUnlockCodeEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/refresh-unlock-code';
-  static String guruUjianRekapEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/rekap';
-  static String guruUjianKoreksiEssayEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/koreksi-essay';
-  static String guruUjianSimpanNilaiEssayEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/simpan-nilai-essay';
-  static String guruUjianDetailJawabanSiswaEndpoint(int ujianId, int siswaId) =>
-      '$baseUrl/guru/ujian/$ujianId/peserta/$siswaId/jawaban';
-  static String guruUjianBuatRemidiSusulanEndpoint(int ujianId) =>
-      '$baseUrl/guru/ujian/$ujianId/buat-remidi-susulan';
-
-  // Relokasi Aktivitas Guru
-  static String get guruRelokasiEndpoint => '$baseUrl/guru/relokasi';
 
   /// Menyamakan scheme, host, dan port URL dari Laravel (misal `/api/file/...`
   /// atau `http://localhost:8000/api/file/...`) dengan [baseUrl] aktif agar

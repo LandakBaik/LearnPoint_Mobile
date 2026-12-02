@@ -95,75 +95,38 @@ void main() {
       expect(provider.isLoading, isFalse);
       expect(provider.errorMessage, 'Sesi berakhir');
     });
-
-    test('updateGuruProfile updates shared state across listeners', () async {
-      const updated = StudentProfileModel(
-        name: 'Dewi Lestari',
-        username: 'dewi_l',
-        initials: 'DL',
-        email: 'dewi@guru.learnpoint.sch.id',
-        gradeClass: 'Wali Kelas VII-A',
-        schoolName: 'SMP LearnPoint',
-        address: '-',
-        dateOfBirth: '-',
-        gender: 'Perempuan',
-        parentName: '-',
-        parentPhone: '08123456789',
-        role: 'guru',
-      );
-
-      final provider = ProfileProvider(
-        updateGuruProfileRemote: ({
-          nomorTelepon,
-          jenisKelamin,
-          currentPassword,
-          password,
-          passwordConfirmation,
-        }) async =>
-            updated,
-      );
-
-      final result = await provider.updateGuruProfile(
-        nomorTelepon: '08123456789',
-        jenisKelamin: 'Perempuan',
-      );
-
-      expect(result.parentPhone, '08123456789');
-      expect(provider.currentProfile.name, 'Dewi Lestari');
-      expect(provider.currentProfile.parentPhone, '08123456789');
-    });
   });
 
   testWidgets('DashboardHeaderWidget and AkunScreen react to ProfileProvider', (
     tester,
   ) async {
     const initialProfile = StudentProfileModel(
-      name: 'Dewi Lestari',
-      username: 'dewi_l',
-      initials: 'DL',
-      email: 'dewi@guru.learnpoint.sch.id',
-      gradeClass: 'Wali Kelas VII-A',
+      name: 'Budi Santoso',
+      username: 'budi_s',
+      initials: 'BS',
+      email: 'budi@siswa.learnpoint.sch.id',
+      gradeClass: 'Kelas 7A',
       schoolName: 'SMP LearnPoint',
-      address: '-',
-      dateOfBirth: '-',
-      gender: 'Perempuan',
-      parentName: '-',
+      address: 'Jl. Merdeka',
+      dateOfBirth: '2012-01-01',
+      gender: 'Laki-laki',
+      parentName: 'Santoso',
       parentPhone: '08110000111',
-      role: 'guru',
+      role: 'siswa',
     );
     const updatedProfile = StudentProfileModel(
-      name: 'Dewi Lestari',
-      username: 'dewi_l',
-      initials: 'DL',
-      email: 'dewi@guru.learnpoint.sch.id',
-      gradeClass: 'Wali Kelas VII-A',
+      name: 'Budi Santoso',
+      username: 'budi_s',
+      initials: 'BS',
+      email: 'budi@siswa.learnpoint.sch.id',
+      gradeClass: 'Kelas 7A',
       schoolName: 'SMP LearnPoint',
-      address: '-',
-      dateOfBirth: '-',
-      gender: 'Perempuan',
-      parentName: '-',
+      address: 'Jl. Merdeka',
+      dateOfBirth: '2012-01-01',
+      gender: 'Laki-laki',
+      parentName: 'Santoso',
       parentPhone: '08999999999',
-      role: 'guru',
+      role: 'siswa',
     );
 
     bool useUpdated = false;
@@ -171,14 +134,6 @@ void main() {
       loadCachedProfile: () async => initialProfile,
       fetchProfileRemote: () async =>
           useUpdated ? updatedProfile : initialProfile,
-      updateGuruProfileRemote: ({
-        nomorTelepon,
-        jenisKelamin,
-        currentPassword,
-        password,
-        passwordConfirmation,
-      }) async =>
-          updatedProfile,
     );
 
     await profileProvider.ensureLoaded();
@@ -203,16 +158,16 @@ void main() {
       ),
     );
 
-    expect(find.text('D'), findsOneWidget);
+    expect(find.text('B'), findsOneWidget);
 
-    await tester.tap(find.text('D'));
+    await tester.tap(find.text('B'));
     await tester.pumpAndSettle();
 
     expect(find.text('Profil Akun'), findsOneWidget);
     expect(find.text('08110000111'), findsOneWidget);
 
     useUpdated = true;
-    await profileProvider.updateGuruProfile(nomorTelepon: '08999999999');
+    await profileProvider.fetchProfile();
     await tester.pumpAndSettle();
 
     expect(find.text('08999999999'), findsOneWidget);
