@@ -5,64 +5,205 @@ import 'package:provider/provider.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/models/notification_model.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/screens/notifikasi_screen.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/services/notification_service.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/dashboard_header_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_model.dart';
 
+class _FakeNotificationService extends NotificationService {
+  _FakeNotificationService({List<NotificationModel>? initialItems})
+      : items = List<NotificationModel>.from(initialItems ?? _defaultItems());
+
+  final List<NotificationModel> items;
+  bool shouldFailDelete = false;
+  bool shouldFailClearRead = false;
+  bool shouldFailClearAll = false;
+
+  static List<NotificationModel> _defaultItems() => [
+        const NotificationModel(
+          id: '1',
+          title: 'Tugas baru',
+          message: 'Kerjakan tugas Matematika halaman 12.',
+          type: 'tugas_baru',
+          url: '/siswa/tugas/1',
+          data: {'id_referensi': 1},
+          isRead: false,
+          timeAgo: '5 menit lalu',
+        ),
+        const NotificationModel(
+          id: '2',
+          title: 'Materi baru',
+          message: 'Materi IPA Bab 3 telah dipublikasikan.',
+          type: 'materi_baru',
+          url: '/siswa/mapel/2',
+          data: {'id_referensi': 2},
+          isRead: false,
+          timeAgo: '1 jam lalu',
+        ),
+        const NotificationModel(
+          id: '3',
+          title: 'Nilai tugas keluar',
+          message: 'Tugas Bahasa Indonesia sudah dinilai.',
+          type: 'nilai_tugas',
+          url: '/siswa/tugas/3',
+          data: {'id_referensi': 3},
+          isRead: true,
+          timeAgo: 'Kemarin',
+        ),
+      ];
+
+  @override
+  Future<NotificationPage> fetch({int page = 1, int perPage = 20}) async {
+    final unread = items.where((item) => !item.isRead).length;
+    final read = items.where((item) => item.isRead).length;
+    return NotificationPage(
+      items: List<NotificationModel>.from(items),
+      currentPage: page,
+      lastPage: 1,
+      unreadCount: unread,
+      totalCount: items.length,
+      readCount: read,
+    );
+  }
+
+  @override
+  Future<int> fetchUnreadCount() async =>
+      items.where((item) => !item.isRead).length;
+
+  @override
+  Future<NotificationModel> markAsRead(String id) async {
+    final index = items.indexWhere((item) => item.id == id);
+    if (index < 0) throw const NotificationException('Notifikasi tidak ditemukan.');
+    items[index] = items[index].copyWith(isRead: true);
+    return items[index];
+  }
+
+  @override
+  Future<void> markAllAsRead() async {
+    for (var i = 0; i < items.length; i++) {
+      items[i] = items[i].copyWith(isRead: true);
+    }
+  }
+
+  @override
+  Future<void> deleteNotification(String id) async {
+    if (shouldFailDelete) {
+      throw const NotificationException('Gagal menghapus dari server.');
+    }
+    items.removeWhere((item) => item.id == id);
+  }
+
+  @override
+  Future<int> clearRead() async {
+    if (shouldFailClearRead) {
+      throw const NotificationException('Gagal membersihkan yang sudah dibaca.');
+    }
+    final before = items.length;
+    items.removeWhere((item) => item.isRead);
+    return before - items.length;
+  }
+
+  @override
+  Future<void> clearAll() async {
+    if (shouldFailClearAll) {
+      throw const NotificationException('Gagal menghapus semua notifikasi.');
+    }
+    items.clear();
+  }
+}
+
 void main() {
   group('NotificationProvider', () {
-    test('marks single and all notifications as read and notifies listeners', () {
-      final provider = NotificationProvider();
-      int notifyCount = 0;
-      provider.addListener(() => notifyCount++);
+    test('loads notifications and marks single/all as read', () async {
+      final service = _FakeNotificationService();
+      final provider = NotificationProvider(service: service);
 
-      expect(provider.notifications.length, 7);
-      expect(provider.unreadCount, 4);
+      await provider.load();
+      expect(provider.notifications.length, 3);
+      expect(provider.unreadCount, 2);
+      expect(provider.readCount, 1);
+      expect(provider.totalCount, 3);
       expect(provider.hasUnread, isTrue);
+      expect(provider.hasRead, isTrue);
 
-      provider.markAsRead('n1');
-      expect(provider.unreadCount, 3);
-      expect(notifyCount, 1);
+      await provider.markAsRead('1');
+      expect(provider.unreadCount, 1);
+      expect(provider.readCount, 2);
 
-      // Menandai item yang sudah dibaca tidak memicu notifyListeners ulang
-      provider.markAsRead('n1');
-      expect(notifyCount, 1);
-
-      provider.markAllAsRead();
+      await provider.markAllAsRead();
       expect(provider.unreadCount, 0);
+      expect(provider.readCount, 3);
       expect(provider.hasUnread, isFalse);
-      expect(notifyCount, 2);
     });
 
-    test('adds and removes notifications correctly', () {
-      final provider = NotificationProvider();
+    test('deletes single notification and rolls back on failure', () async {
+      final service = _FakeNotificationService();
+      final provider = NotificationProvider(service: service);
+      await provider.load();
 
-      provider.addNotification(
-        const NotificationModel(
-          id: 'n8',
-          title: 'Pengingat baru',
-          message: 'Ujian dimulai besok.',
-          time: 'Baru saja',
-          icon: Icons.notifications_active_outlined,
-          color: Colors.blue,
-          backgroundColor: Colors.lightBlueAccent,
-        ),
-      );
+      // Hapus notifikasi belum dibaca ('1')
+      final deletedUnread = await provider.deleteNotification('1');
+      expect(deletedUnread, isTrue);
+      expect(provider.notifications.map((e) => e.id).toList(), ['2', '3']);
+      expect(provider.unreadCount, 1);
+      expect(provider.readCount, 1);
+      expect(provider.totalCount, 2);
 
-      expect(provider.notifications.first.id, 'n8');
-      expect(provider.unreadCount, 5);
+      // Gagal menghapus notifikasi -> rollback state
+      service.shouldFailDelete = true;
+      final failed = await provider.deleteNotification('2');
+      expect(failed, isFalse);
+      expect(provider.notifications.map((e) => e.id).toList(), ['2', '3']);
+      expect(provider.unreadCount, 1);
+      expect(provider.totalCount, 2);
+      expect(provider.error, 'Gagal menghapus dari server.');
+    });
 
-      provider.removeNotification('n8');
-      expect(provider.notifications.length, 7);
-      expect(provider.unreadCount, 4);
+    test('clears read notifications and supports rollback on failure', () async {
+      final service = _FakeNotificationService();
+      final provider = NotificationProvider(service: service);
+      await provider.load();
+
+      service.shouldFailClearRead = true;
+      final failedCount = await provider.clearRead();
+      expect(failedCount, isNull);
+      expect(provider.notifications.length, 3);
+      expect(provider.readCount, 1);
+
+      service.shouldFailClearRead = false;
+      final deletedCount = await provider.clearRead();
+      expect(deletedCount, 1);
+      expect(provider.notifications.map((e) => e.id).toList(), ['1', '2']);
+      expect(provider.readCount, 0);
+      expect(provider.unreadCount, 2);
+      expect(provider.totalCount, 2);
+    });
+
+    test('clears all notifications and supports rollback on failure', () async {
+      final service = _FakeNotificationService();
+      final provider = NotificationProvider(service: service);
+      await provider.load();
+
+      service.shouldFailClearAll = true;
+      final failed = await provider.clearAll();
+      expect(failed, isFalse);
+      expect(provider.notifications.length, 3);
+      expect(provider.unreadCount, 2);
+
+      service.shouldFailClearAll = false;
+      final cleared = await provider.clearAll();
+      expect(cleared, isTrue);
+      expect(provider.notifications, isEmpty);
+      expect(provider.unreadCount, 0);
+      expect(provider.readCount, 0);
+      expect(provider.totalCount, 0);
+      expect(provider.hasNotifications, isFalse);
     });
   });
 
-  testWidgets('NotificationScreen and DashboardHeaderWidget share unread state', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ChangeNotifierProvider(
-        create: (_) => NotificationProvider(),
+  group('NotificationScreen delete interactions', () {
+    Widget buildTestApp(NotificationProvider provider) {
+      return ChangeNotifierProvider<NotificationProvider>.value(
+        value: provider,
         child: MaterialApp(
           home: Builder(
             builder: (context) {
@@ -85,38 +226,98 @@ void main() {
             },
           ),
         ),
-      ),
-    );
+      );
+    }
 
-    // Awalnya ada 4 notifikasi belum dibaca di badge header
-    expect(find.text('4'), findsOneWidget);
+    testWidgets('deletes single notification via button and updates header badge', (
+      tester,
+    ) async {
+      final service = _FakeNotificationService();
+      final provider = NotificationProvider(service: service);
+      await provider.load();
 
-    // Buka halaman NotificationScreen
-    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(buildTestApp(provider));
+      expect(find.text('2'), findsOneWidget);
 
-    expect(find.text('Tandai dibaca'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.notifications_none_rounded));
+      await tester.pumpAndSettle();
 
-    // Tap notifikasi pertama ('Tugas baru') -> unread berkurang menjadi 3
-    await tester.tap(find.text('Tugas baru'));
-    await tester.pumpAndSettle();
+      expect(find.text('Tugas baru'), findsOneWidget);
+      expect(find.text('Materi baru'), findsOneWidget);
 
-    // Kembali ke halaman sebelumnya, badge header ikut berubah menjadi 3
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('3'), findsOneWidget);
+      // Tap tombol hapus pada item pertama ('Tugas baru')
+      await tester.tap(find.byTooltip('Hapus notifikasi').first);
+      await tester.pumpAndSettle();
 
-    // Buka lagi dan tekan "Tandai dibaca" -> badge hilang
-    await tester.tap(find.byIcon(Icons.notifications_none_rounded));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Tandai dibaca'));
-    await tester.pumpAndSettle();
+      expect(find.text('Hapus notifikasi?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Tandai dibaca'), findsNothing);
+      expect(find.text('Tugas baru'), findsNothing);
+      expect(find.text('Notifikasi berhasil dihapus.'), findsOneWidget);
 
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.text('3'), findsNothing);
-    expect(find.text('4'), findsNothing);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('1'), findsOneWidget);
+    });
+
+    testWidgets('deletes single notification by swiping left', (tester) async {
+      final service = _FakeNotificationService();
+      final provider = NotificationProvider(service: service);
+      await provider.load();
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<NotificationProvider>.value(
+          value: provider,
+          child: const MaterialApp(home: NotificationScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.text('Materi baru'), const Offset(-500, 0));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Materi baru'), findsNothing);
+      expect(find.text('Notifikasi berhasil dihapus.'), findsOneWidget);
+      expect(provider.unreadCount, 1);
+    });
+
+    testWidgets('clears read and clears all notifications via menu', (
+      tester,
+    ) async {
+      final service = _FakeNotificationService();
+      final provider = NotificationProvider(service: service);
+      await provider.load();
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<NotificationProvider>.value(
+          value: provider,
+          child: const MaterialApp(home: NotificationScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Hapus yang sudah dibaca
+      await tester.tap(find.byTooltip('Opsi hapus notifikasi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus sudah dibaca'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nilai tugas keluar'), findsNothing);
+      expect(find.text('Tugas baru'), findsOneWidget);
+
+      // Hapus semua notifikasi
+      await tester.tap(find.byTooltip('Opsi hapus notifikasi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus semua'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Hapus Semua'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Belum ada notifikasi'), findsOneWidget);
+      expect(provider.notifications, isEmpty);
+    });
   });
 }
