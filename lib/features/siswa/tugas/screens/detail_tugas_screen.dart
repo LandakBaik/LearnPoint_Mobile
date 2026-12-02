@@ -545,7 +545,7 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
       border: Border.all(color: borderColor),
       boxShadow: [
         BoxShadow(
-          color: Colors.black.withOpacity(0.025),
+          color: Colors.black.withValues(alpha: 0.025),
           blurRadius: 12,
           offset: const Offset(0, 3),
         ),
@@ -588,7 +588,7 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: color.withOpacity(0.09),
+        color: color.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(fileIcon(fileName), color: color, size: size * 0.52),

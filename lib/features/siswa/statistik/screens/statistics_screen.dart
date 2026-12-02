@@ -15,7 +15,10 @@ class _StatisticsScreenState extends State<StatisticsScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => context.read<StatisticsProvider>().load());
+    Future.microtask(() {
+      if (!mounted) return;
+      context.read<StatisticsProvider>().load();
+    });
   }
 
   @override
