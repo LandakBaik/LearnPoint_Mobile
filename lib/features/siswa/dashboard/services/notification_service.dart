@@ -15,11 +15,15 @@ class NotificationPage {
     required this.currentPage,
     required this.lastPage,
     required this.unreadCount,
+    this.totalCount = 0,
+    this.readCount = 0,
   });
   final List<NotificationModel> items;
   final int currentPage;
   final int lastPage;
   final int unreadCount;
+  final int totalCount;
+  final int readCount;
 }
 
 class NotificationService {
@@ -29,6 +33,13 @@ class NotificationService {
     final data = _map(body['data']);
     final pagination = _map(data['notifikasis']);
     final rawItems = pagination['data'];
+    final counts = _map(data['counts']);
+    final totalCount = _asInt(counts['total'], 0);
+    final unreadCount = _asInt(counts['unread'], 0);
+    final readCount = _asInt(
+      counts['read'],
+      (totalCount - unreadCount).clamp(0, totalCount),
+    );
     return NotificationPage(
       items: rawItems is List
           ? rawItems.whereType<Map>().map((item) => NotificationModel.fromJson(
@@ -36,7 +47,9 @@ class NotificationService {
           : const [],
       currentPage: _asInt(pagination['current_page'], page),
       lastPage: _asInt(pagination['last_page'], 1),
-      unreadCount: _asInt(_map(data['counts'])['unread'], 0),
+      unreadCount: unreadCount,
+      totalCount: totalCount,
+      readCount: readCount,
     );
   }
 
@@ -52,6 +65,17 @@ class NotificationService {
 
   Future<void> markAllAsRead() =>
       _request(() => ApiConfig.dio.post('/notifikasi/mark-all-read'));
+
+  Future<void> deleteNotification(String id) =>
+      _request(() => ApiConfig.dio.delete('/notifikasi/$id'));
+
+  Future<int> clearRead() async {
+    final body = await _request(() => ApiConfig.dio.delete('/notifikasi/read'));
+    return _asInt(_map(body['data'])['deleted_count'], 0);
+  }
+
+  Future<void> clearAll() =>
+      _request(() => ApiConfig.dio.delete('/notifikasi'));
 
   Future<Map<String, dynamic>> _request(
     Future<Response<dynamic>> Function() request,
