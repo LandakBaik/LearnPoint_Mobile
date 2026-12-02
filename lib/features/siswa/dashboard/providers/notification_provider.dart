@@ -113,6 +113,18 @@ class NotificationProvider extends ChangeNotifier {
     }
   }
 
+  /// Mengosongkan state notifikasi di memori saat logout atau sesi berakhir.
+  void clear() {
+    _notifications.clear();
+    _unreadCount = 0;
+    _currentPage = 0;
+    _lastPage = 1;
+    _isLoading = false;
+    _isLoadingMore = false;
+    _error = null;
+    notifyListeners();
+  }
+
   String _friendlyError(Object error) => error is NotificationException
       ? error.message
       : 'Gagal memuat notifikasi. Silakan coba lagi.';

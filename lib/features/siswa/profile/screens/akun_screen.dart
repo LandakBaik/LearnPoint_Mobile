@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:learnpoint_mobile/features/auth/data/auth_service.dart';
 import 'package:learnpoint_mobile/features/auth/presentation/screens/login_screen.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/change_password_screen.dart';
@@ -1110,6 +1111,8 @@ class _AkunScreenState extends State<AkunScreen> {
               final navigator = Navigator.of(parentContext);
               final messenger = ScaffoldMessenger.of(parentContext);
               final profileProvider = parentContext.read<ProfileProvider>();
+              final notificationProvider =
+                  parentContext.read<NotificationProvider>();
 
               Navigator.of(dialogContext).pop();
               if (!mounted) return;
@@ -1119,6 +1122,7 @@ class _AkunScreenState extends State<AkunScreen> {
 
               await AuthService.logout();
               profileProvider.clearCache();
+              notificationProvider.clear();
               if (!mounted) return;
 
               messenger.showSnackBar(

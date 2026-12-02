@@ -1,0 +1,118 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import 'package:learnpoint_mobile/core/config/api_config.dart';
+import 'package:learnpoint_mobile/core/services/push_notification_service.dart';
+import 'package:learnpoint_mobile/core/services/storage_service.dart';
+import 'package:learnpoint_mobile/features/auth/data/auth_service.dart';
+import 'package:learnpoint_mobile/features/auth/presentation/screens/login_screen.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
+import 'package:learnpoint_mobile/features/siswa/navigation/siswa_main_shell.dart';
+import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
+
+/// Gerbang awal aplikasi untuk memulihkan sesi login tersimpan secara otomatis.
+class AuthGateScreen extends StatefulWidget {
+  final Future<SessionRestoreResult> Function()? restoreSession;
+  final Future<String?> Function()? loadCustomBaseUrl;
+  final Future<void> Function()? consumePendingNavigation;
+
+  const AuthGateScreen({
+    super.key,
+    this.restoreSession,
+    this.loadCustomBaseUrl,
+    this.consumePendingNavigation,
+  });
+
+  @override
+  State<AuthGateScreen> createState() => _AuthGateScreenState();
+}
+
+class _AuthGateScreenState extends State<AuthGateScreen> {
+  @override
+  void initState() {
+    super.initState();
+    _checkSession();
+  }
+
+  Future<void> _checkSession() async {
+    try {
+      final customUrl =
+          await (widget.loadCustomBaseUrl ?? StorageService.getCustomBaseUrl)();
+      if (customUrl != null && customUrl.isNotEmpty) {
+        ApiConfig.customBaseUrl = customUrl;
+      }
+    } catch (_) {
+      // Abaikan jika storage belum tersedia (misal pada environment test).
+    }
+
+    SessionRestoreResult result;
+    try {
+      result = await (widget.restoreSession ?? AuthService.restoreSession)();
+    } catch (_) {
+      result = const SessionRestoreResult(authenticated: false);
+    }
+
+    if (!mounted) return;
+
+    if (result.authenticated && result.user != null) {
+      context.read<ProfileProvider>().seedFromUser(result.user!);
+      context.read<NotificationProvider>().refreshUnreadCount();
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute<void>(builder: (_) => const BottomNavSiswa()),
+      );
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        (widget.consumePendingNavigation ??
+            PushNotificationService.instance.consumePendingNavigation)();
+      });
+      return;
+    }
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => Login(initialMessage: result.message),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      backgroundColor: Color(0xFF1D4ED8),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.school_rounded,
+              size: 64,
+              color: Colors.white,
+            ),
+            SizedBox(height: 16),
+            Text(
+              'LearnPoint SMP',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.4,
+              ),
+            ),
+            SizedBox(height: 24),
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.8,
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

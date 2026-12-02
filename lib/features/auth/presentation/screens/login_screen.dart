@@ -13,7 +13,9 @@ import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notificatio
 import 'package:learnpoint_mobile/core/widgets/inverted_top_curve_clipper.dart';
 
 class Login extends StatefulWidget {
-  const Login({super.key});
+  final String? initialMessage;
+
+  const Login({super.key, this.initialMessage});
 
   @override
   State<Login> createState() => _LoginState();
@@ -46,6 +48,19 @@ class _LoginState extends State<Login> {
   void initState() {
     super.initState();
     _loadCustomServerUrl();
+    final initialMessage = widget.initialMessage;
+    if (initialMessage != null && initialMessage.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(initialMessage),
+            backgroundColor: const Color(0xFFEF4444),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      });
+    }
   }
 
   Future<void> _loadCustomServerUrl() async {

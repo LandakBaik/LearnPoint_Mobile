@@ -310,6 +310,10 @@ class ApiConfig {
 
   // Instance Dio terpusat dengan Interceptor otomatis
   static Dio? _dio;
+  static bool _isHandlingUnauthorized = false;
+
+  /// Callback opsional saat server mengembalikan HTTP 401 pada sesi aktif.
+  static void Function()? onUnauthorized;
 
   static Dio get dio {
     if (_dio == null) {
@@ -348,6 +352,26 @@ class ApiConfig {
             }
 
             handler.next(options);
+          },
+          onError: (error, handler) async {
+            final statusCode = error.response?.statusCode;
+            final path = error.requestOptions.path;
+            final skipHandler =
+                error.requestOptions.extra['skipUnauthorizedHandler'] == true ||
+                    path.endsWith('/login') ||
+                    path.contains('/password/');
+
+            if (statusCode == 401 && !skipHandler && !_isHandlingUnauthorized) {
+              _isHandlingUnauthorized = true;
+              try {
+                await StorageService.clearAuth();
+                onUnauthorized?.call();
+              } finally {
+                _isHandlingUnauthorized = false;
+              }
+            }
+
+            handler.next(error);
           },
         ),
       );

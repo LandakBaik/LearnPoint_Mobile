@@ -23,6 +23,20 @@ class AuthResult {
   });
 }
 
+class SessionRestoreResult {
+  final bool authenticated;
+  final UserModel? user;
+  final bool isOfflineFallback;
+  final String? message;
+
+  const SessionRestoreResult({
+    required this.authenticated,
+    this.user,
+    this.isOfflineFallback = false,
+    this.message,
+  });
+}
+
 class PasswordResetResult {
   final bool success;
   final String message;
@@ -205,6 +219,82 @@ class AuthService {
       // Jika offline atau gagal, fallback ke user di storage
     }
     return await StorageService.getUser();
+  }
+
+  /// Memvalidasi sesi tersimpan saat aplikasi dibuka kembali.
+  /// - Jika server merespons 200 OK -> perbarui data user & lanjutkan sesi.
+  /// - Jika server merespons 401/403 -> hapus sesi lokal dan minta login ulang.
+  /// - Jika offline/timeout -> fallback ke data user cache lokal bila tersedia.
+  static Future<SessionRestoreResult> restoreSession({
+    Future<String?> Function()? getToken,
+    Future<UserModel?> Function()? getCachedUser,
+    Future<void> Function(UserModel user)? saveUser,
+    Future<void> Function()? clearAuth,
+    Future<Response<dynamic>> Function()? fetchMe,
+    Future<void> Function()? registerDeviceToken,
+  }) async {
+    final tokenReader = getToken ?? StorageService.getToken;
+    final cachedUserReader = getCachedUser ?? StorageService.getUser;
+    final userSaver = saveUser ?? StorageService.saveUser;
+    final authClearer = clearAuth ?? StorageService.clearAuth;
+    final meFetcher = fetchMe ??
+        () => ApiConfig.dio.get(
+              '/me',
+              options: Options(
+                receiveTimeout: const Duration(seconds: 10),
+                extra: const {'skipUnauthorizedHandler': true},
+              ),
+            );
+    final fcmRegistrar =
+        registerDeviceToken ?? PushNotificationService.instance.registerDeviceToken;
+
+    final token = await tokenReader();
+    if (token == null || token.isEmpty) {
+      return const SessionRestoreResult(authenticated: false);
+    }
+
+    try {
+      final response = await meFetcher();
+      if (response.statusCode == 200) {
+        final responseData = _normalizeData(response.data);
+        final data = responseData['data'];
+        if (data is Map<String, dynamic> &&
+            data['user'] is Map<String, dynamic>) {
+          final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
+          await userSaver(user);
+          if (user.isSiswa) {
+            unawaited(fcmRegistrar());
+          }
+          return SessionRestoreResult(authenticated: true, user: user);
+        }
+      }
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 401 || statusCode == 403) {
+        await authClearer();
+        final responseData = _normalizeData(e.response?.data);
+        final msg = responseData['message']?.toString().trim();
+        return SessionRestoreResult(
+          authenticated: false,
+          message: (msg != null && msg.isNotEmpty)
+              ? msg
+              : 'Sesi Anda telah berakhir, silakan masuk kembali.',
+        );
+      }
+    } catch (_) {
+      // Fallback ke data user cache di bawah saat offline / error tak terduga.
+    }
+
+    final cachedUser = await cachedUserReader();
+    if (cachedUser != null) {
+      return SessionRestoreResult(
+        authenticated: true,
+        user: cachedUser,
+        isOfflineFallback: true,
+      );
+    }
+
+    return const SessionRestoreResult(authenticated: false);
   }
 
   /// Melakukan logout dan mencabut token di server (/api/logout) menggunakan Dio
