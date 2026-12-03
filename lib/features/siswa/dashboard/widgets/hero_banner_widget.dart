@@ -30,55 +30,6 @@ class HeroBannerWidget extends StatelessWidget {
     this.continueProgress = 0.5,
   });
 
-  Widget _buildBannerBackground() {
-    if (activeBanner != null) {
-      final defaultAssetFallback = Image.asset(
-        'assets/images/hero-banner/space-hero.gif',
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => CustomPaint(
-          painter: SpaceFallbackPainter(),
-        ),
-      );
-
-      return BannerMediaView(
-        key: ValueKey('banner_${activeBanner!.kode}'),
-        banner: activeBanner!,
-        defaultWidget: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Color(0xFF1E3A8A),
-                Color(0xFF1D4ED8),
-                Color(0xFF2563EB),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        fallbackWidget: defaultAssetFallback,
-      );
-    }
-
-    if (isBannerLoading) {
-      return const _BannerShimmerBackground(
-        key: ValueKey('banner_shimmer'),
-      );
-    }
-
-    // Fallback jika gagal memuat / offline setelah proses fetch selesai
-    return Image.asset(
-      'assets/images/hero-banner/space-hero.gif',
-      key: const ValueKey('banner_fallback'),
-      fit: BoxFit.cover,
-      gaplessPlayback: true,
-      errorBuilder: (_, _, _) => CustomPaint(
-        painter: SpaceFallbackPainter(),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -102,35 +53,9 @@ class HeroBannerWidget extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                // Background sesuai active_banner dari API (Shimmer saat loading, GIF/Gradient saat siap)
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
-                  layoutBuilder: (currentChild, previousChildren) {
-                    return Stack(
-                      fit: StackFit.expand,
-                      alignment: Alignment.center,
-                      children: [
-                        ...previousChildren,
-                        if (currentChild != null) currentChild,
-                      ],
-                    );
-                  },
-                  child: _buildBannerBackground(),
-                ),
-                // Gradient overlay to enhance text readability on bright banners
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.black.withValues(alpha: 0.44),
-                        Colors.black.withValues(alpha: 0.28),
-                        const Color(0xFF0B1030).withValues(alpha: 0.78),
-                      ],
-                      stops: const [0.0, 0.45, 1.0],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                  ),
+                HeroBannerBackground(
+                  activeBanner: activeBanner,
+                  isBannerLoading: isBannerLoading,
                 ),
                 // Header Content
                 SafeArea(
@@ -390,6 +315,102 @@ class HeroBannerWidget extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class HeroBannerBackground extends StatelessWidget {
+  final BannerItemModel? activeBanner;
+  final bool isBannerLoading;
+
+  const HeroBannerBackground({
+    super.key,
+    this.activeBanner,
+    this.isBannerLoading = false,
+  });
+
+  Widget _buildMedia() {
+    if (activeBanner != null) {
+      final defaultAssetFallback = Image.asset(
+        'assets/images/hero-banner/space-hero.gif',
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => CustomPaint(
+          painter: SpaceFallbackPainter(),
+        ),
+      );
+
+      return BannerMediaView(
+        key: ValueKey('banner_${activeBanner!.kode}'),
+        banner: activeBanner!,
+        defaultWidget: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Color(0xFF1E3A8A),
+                Color(0xFF1D4ED8),
+                Color(0xFF2563EB),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        fallbackWidget: defaultAssetFallback,
+      );
+    }
+
+    if (isBannerLoading) {
+      return const _BannerShimmerBackground(
+        key: ValueKey('banner_shimmer'),
+      );
+    }
+
+    return Image.asset(
+      'assets/images/hero-banner/space-hero.gif',
+      key: const ValueKey('banner_fallback'),
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => CustomPaint(
+        painter: SpaceFallbackPainter(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          layoutBuilder: (currentChild, previousChildren) {
+            return Stack(
+              fit: StackFit.expand,
+              alignment: Alignment.center,
+              children: [
+                ...previousChildren,
+                if (currentChild != null) currentChild,
+              ],
+            );
+          },
+          child: _buildMedia(),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.black.withValues(alpha: 0.44),
+                Colors.black.withValues(alpha: 0.28),
+                const Color(0xFF0B1030).withValues(alpha: 0.78),
+              ],
+              stops: const [0.0, 0.45, 1.0],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

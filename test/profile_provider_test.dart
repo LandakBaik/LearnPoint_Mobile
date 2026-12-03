@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/dashboard_header_widget.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/hero_banner_widget.dart';
+import 'package:learnpoint_mobile/features/siswa/gamification/data/gacha_service.dart';
+import 'package:learnpoint_mobile/features/siswa/gamification/models/item_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/services/profile_service.dart';
@@ -161,14 +164,29 @@ void main() {
     expect(find.text('B'), findsOneWidget);
 
     await tester.tap(find.text('B'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Profil Akun'), findsOneWidget);
+    expect(find.byType(HeroBannerBackground), findsOneWidget);
     expect(find.text('08110000111'), findsOneWidget);
+
+    GachaService.activeBannerNotifier.value = const BannerItemModel(
+      kode: 'space_nebula',
+      nama: 'Space Nebula',
+      deskripsi: 'Nebula banner',
+      rarity: 'epic',
+      gifUrl: 'images/hero-banner/space-nebula.gif',
+      theme: 'dark',
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('banner_space_nebula')), findsOneWidget);
+    GachaService.activeBannerNotifier.value = null;
 
     useUpdated = true;
     await profileProvider.fetchProfile();
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('08999999999'), findsOneWidget);
   });
