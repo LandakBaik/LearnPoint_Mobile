@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:learnpoint_mobile/features/siswa/mapel/widgets/mapel_card_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/models/materi_model.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/data/materi_service.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/screens/detail_materi_screen.dart';
@@ -241,6 +242,7 @@ class MateriDashboardWidgetState extends State<MateriDashboardWidget> {
   Widget _buildMateriCard(MateriTerbaruItem currentMateri, int safeIndex) {
     final materi = currentMateri.item;
     final uploadedAt = materi.createdAtDate;
+    final theme = MapelCardWidget.resolveVisualTheme(currentMateri.subject);
 
     return GestureDetector(
       onHorizontalDragEnd: (details) {
@@ -265,47 +267,39 @@ class MateriDashboardWidgetState extends State<MateriDashboardWidget> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ILLUSTRATION HEADER
+              // BANNER HEADER (SAMA DENGAN BANNER HALAMAN MAPEL)
               Container(
-                height: 150,
+                height: 112,
                 width: double.infinity,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   gradient: LinearGradient(
-                    colors: [Color(0xFFDBEAFE), Color(0xFFEFF6FF)],
+                    colors: theme.gradientColors,
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                 ),
                 child: Stack(
                   children: [
-                    // ICON PARU-PARU
-                    Center(
-                      child: CustomPaint(
-                        size: const Size(64, 64),
-                        painter: _LungsIconPainter(
-                          color: const Color(0xFF1D4ED8),
-                        ),
-                      ),
-                    ),
+                    SubjectBannerWatermark(type: theme.bannerType),
 
                     // BADGE MAPEL
                     Positioned(
-                      left: 12,
-                      top: 12,
+                      left: 14,
+                      bottom: 12,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
-                          vertical: 6,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Colors.white.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           currentMateri.subject,
                           style: _textStyle(
                             fontSize: 12,
-                            color: const Color(0xFF1D4ED8),
+                            color: const Color(0xFF1E293B),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -314,15 +308,15 @@ class MateriDashboardWidgetState extends State<MateriDashboardWidget> {
 
                     // BADGE BARU
                     Positioned(
-                      right: 12,
+                      right: 14,
                       bottom: 12,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
-                          vertical: 6,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1D4ED8),
+                          color: theme.iconColor,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
@@ -583,61 +577,5 @@ class MateriDashboardWidgetState extends State<MateriDashboardWidget> {
           _buildMateriCard(_materiList[safeIndex], safeIndex),
       ],
     );
-  }
-}
-
-// ============================================================
-// CUSTOM PAINTER ICON
-// ============================================================
-
-class _LungsIconPainter extends CustomPainter {
-  final Color color;
-
-  _LungsIconPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    final scaleX = size.width / 24.0;
-    final scaleY = size.height / 24.0;
-
-    canvas.save();
-    canvas.scale(scaleX, scaleY);
-
-    // Trachea
-    canvas.drawLine(const Offset(12, 3), const Offset(12, 10), paint);
-
-    // Left lung
-    final leftPath = Path()
-      ..moveTo(12, 10)
-      ..cubicTo(10, 10, 9, 11, 8, 13)
-      ..cubicTo(5, 13, 5, 16, 5, 18)
-      ..cubicTo(5, 19.5, 7, 20.5, 10, 19)
-      ..cubicTo(11, 18, 12, 15, 12, 13);
-
-    canvas.drawPath(leftPath, paint);
-
-    // Right lung
-    final rightPath = Path()
-      ..moveTo(12, 10)
-      ..cubicTo(14, 10, 15, 11, 16, 13)
-      ..cubicTo(19, 13, 19, 16, 19, 18)
-      ..cubicTo(19, 19.5, 17, 20.5, 14, 19)
-      ..cubicTo(13, 18, 12, 15, 12, 13);
-
-    canvas.drawPath(rightPath, paint);
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _LungsIconPainter oldDelegate) {
-    return oldDelegate.color != color;
   }
 }
