@@ -177,5 +177,60 @@ void main() {
       expect(profile.gender, 'Laki-laki');
       expect(profile.avatarUrl, isNull);
     });
+
+    test('parses flat string and nested map wali_murid in fromProfileApi', () {
+      final flatProfile = StudentProfileModel.fromProfileApi({
+        'user': {
+          'id': 2,
+          'name': 'Budi Santoso',
+          'username': 'budi_s',
+          'email': 'budi@siswa.learnpoint.sch.id',
+        },
+        'detail': {
+          'nis': '123456',
+          'nama_siswa': 'Budi Santoso',
+          'wali_murid': 'Pak Santoso',
+          'nohp_wali': '081234567890',
+        },
+      });
+      expect(flatProfile.parentName, 'Pak Santoso');
+      expect(flatProfile.parentPhone, '081234567890');
+
+      final nestedProfile = StudentProfileModel.fromProfileApi({
+        'user': {
+          'id': 3,
+          'name': 'Citra Dewi',
+          'username': 'citra_d',
+          'email': 'citra@siswa.learnpoint.sch.id',
+        },
+        'detail': {
+          'nis': '654321',
+          'nama_siswa': 'Citra Dewi',
+          'wali_murid': {
+            'id': 10,
+            'nama': 'Ibu Dewi',
+            'nomor_hp': '089876543210',
+          },
+        },
+      });
+      expect(nestedProfile.parentName, 'Ibu Dewi');
+      expect(nestedProfile.parentPhone, '089876543210');
+    });
+
+    test('parses nested wali_murid map in SiswaData.fromJson', () {
+      final siswa = SiswaData.fromJson({
+        'id': 12,
+        'nis': '112233',
+        'nama_siswa': 'Dina',
+        'wali_murid': {
+          'id': 5,
+          'nama': 'Pak Hadi',
+          'nomor_hp': '081357924680',
+        },
+      });
+
+      expect(siswa.waliMurid, 'Pak Hadi');
+      expect(siswa.nohpWali, '081357924680');
+    });
   });
 }

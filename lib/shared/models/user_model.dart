@@ -85,6 +85,16 @@ class SiswaData {
       resolvedKelas = json['kelas']['nama_kelas']?.toString();
     }
 
+    final rawWali = json['wali_murid'];
+    final Map<String, dynamic>? waliMap =
+        rawWali is Map ? Map<String, dynamic>.from(rawWali) : null;
+    final String? resolvedWaliNama = waliMap != null
+        ? waliMap['nama']?.toString()
+        : (rawWali?.toString() ?? json['nama_ayah']?.toString());
+    final String? resolvedWaliHp = json['nohp_wali']?.toString() ??
+        waliMap?['nomor_hp']?.toString() ??
+        json['no_telp_ortu']?.toString();
+
     return SiswaData(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
       nis: json['nis']?.toString(),
@@ -93,8 +103,8 @@ class SiswaData {
       alamat: json['alamat'],
       tanggalLahir: json['tanggal_lahir'],
       jenisKelamin: json['jenis_kelamin'] ?? json['jenisKelamin'],
-      waliMurid: json['wali_murid'] ?? json['nama_ayah'],
-      nohpWali: json['nohp_wali'] ?? json['no_telp_ortu'],
+      waliMurid: resolvedWaliNama,
+      nohpWali: resolvedWaliHp,
       namaKelas: resolvedKelas ?? json['nama_kelas'],
     );
   }

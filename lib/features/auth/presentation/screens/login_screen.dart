@@ -327,7 +327,8 @@ class _LoginState extends State<Login> {
               width: cardWidth,
               child: CustomScrollView(
                 slivers: [
-                  SliverToBoxAdapter(
+                  SliverFillRemaining(
+                    hasScrollBody: false,
                     child: Column(
                       children: [
                         // Top Section / Header
@@ -402,14 +403,15 @@ class _LoginState extends State<Login> {
 
                         // Form Section (Card White) - ClipPath dipisah ke strip
                         // dekoratif berukuran tetap agar tidak di-clip ulang tiap frame keyboard.
-                        Stack(
-                          children: [
-                            const Positioned.fill(
-                              top: 30,
-                              child: ColoredBox(color: Colors.white),
-                            ),
-                            Column(
-                              children: [
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              const Positioned.fill(
+                                top: 30,
+                                child: ColoredBox(color: Colors.white),
+                              ),
+                              Column(
+                                children: [
                                 RepaintBoundary(
                                   child: ClipPath(
                                     clipper: const InvertedTopCurveClipper(),
@@ -583,32 +585,29 @@ class _LoginState extends State<Login> {
                                     ),
                                   ),
                                 ),
+                                const Spacer(),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    24,
+                                    24,
+                                    24,
+                                    24 + viewPaddingBottom,
+                                  ),
+                                  child: const Text(
+                                    '© 2024 LearnPoint • SMPN 14 Jember. All rights reserved.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: _mutedGrey,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Container(
-                      color: Colors.white,
-                      alignment: Alignment.bottomCenter,
-                      padding: EdgeInsets.fromLTRB(
-                        24,
-                        24,
-                        24,
-                        24 + viewPaddingBottom,
-                      ),
-                      child: const Text(
-                        '© 2024 LearnPoint • SMPN 14 Jember. All rights reserved.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: _mutedGrey,
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ],
