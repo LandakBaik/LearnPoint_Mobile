@@ -10,7 +10,9 @@ import 'package:learnpoint_mobile/core/services/storage_service.dart';
 import 'package:learnpoint_mobile/features/siswa/navigation/siswa_main_shell.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
+import 'package:learnpoint_mobile/features/wali_murid/screens/wali_murid_main_shell.dart';
 import 'package:learnpoint_mobile/core/widgets/inverted_top_curve_clipper.dart';
+import 'package:learnpoint_mobile/core/widgets/learnpoint_logo.dart';
 
 class Login extends StatefulWidget {
   final String? initialMessage;
@@ -108,6 +110,16 @@ class _LoginState extends State<Login> {
             behavior: SnackBarBehavior.floating,
           ),
         );
+
+        if (user != null && user.isWaliMurid) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) => WaliMuridMainShell(initialUser: user),
+            ),
+          );
+          return;
+        }
 
         Navigator.pushReplacement(
           context,
@@ -327,7 +339,8 @@ class _LoginState extends State<Login> {
               width: cardWidth,
               child: CustomScrollView(
                 slivers: [
-                  SliverToBoxAdapter(
+                  SliverFillRemaining(
+                    hasScrollBody: false,
                     child: Column(
                       children: [
                         // Top Section / Header
@@ -355,18 +368,17 @@ class _LoginState extends State<Login> {
                                 ],
                               ),
                               const SizedBox(height: 16),
-                              Container(
-                                width: 68,
-                                height: 68,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.school_outlined,
-                                  size: 34,
-                                  color: Colors.white,
-                                ),
+                              LearnPointLogo(
+                                size: 78,
+                                borderColor: Colors.white.withValues(alpha: 0.5),
+                                borderWidth: 2,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.18),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 14),
                               const Text(
@@ -402,14 +414,15 @@ class _LoginState extends State<Login> {
 
                         // Form Section (Card White) - ClipPath dipisah ke strip
                         // dekoratif berukuran tetap agar tidak di-clip ulang tiap frame keyboard.
-                        Stack(
-                          children: [
-                            const Positioned.fill(
-                              top: 30,
-                              child: ColoredBox(color: Colors.white),
-                            ),
-                            Column(
-                              children: [
+                        Expanded(
+                          child: Stack(
+                            children: [
+                              const Positioned.fill(
+                                top: 30,
+                                child: ColoredBox(color: Colors.white),
+                              ),
+                              Column(
+                                children: [
                                 RepaintBoundary(
                                   child: ClipPath(
                                     clipper: const InvertedTopCurveClipper(),
@@ -583,32 +596,29 @@ class _LoginState extends State<Login> {
                                     ),
                                   ),
                                 ),
+                                const Spacer(),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(
+                                    24,
+                                    24,
+                                    24,
+                                    24 + viewPaddingBottom,
+                                  ),
+                                  child: const Text(
+                                    '© 2024 LearnPoint • SMPN 14 Jember. All rights reserved.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: _mutedGrey,
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Container(
-                      color: Colors.white,
-                      alignment: Alignment.bottomCenter,
-                      padding: EdgeInsets.fromLTRB(
-                        24,
-                        24,
-                        24,
-                        24 + viewPaddingBottom,
-                      ),
-                      child: const Text(
-                        '© 2024 LearnPoint • SMPN 14 Jember. All rights reserved.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: _mutedGrey,
                         ),
-                      ),
+                      ],
                     ),
                   ),
                 ],

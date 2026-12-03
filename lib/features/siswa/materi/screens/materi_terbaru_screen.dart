@@ -20,13 +20,16 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
 
   String _selectedSort = 'terbaru';
 
-  static const Color primaryColor = Color(0xFF4F46E5);
-  static const Color purpleHeaderStart = Color(0xFF7B4AE2);
-  static const Color purpleHeaderMid = Color(0xFF6D3CE0);
-  static const Color purpleHeaderEnd = Color(0xFF8154E8);
-  static const Color darkColor = Color(0xFF1E1B4B);
+  static const Color primaryColor = Color(0xFF2563EB);
+  static const Color headerStart = Color(0xFF1E3A8A);
+  static const Color headerMid = Color(0xFF1D4ED8);
+  static const Color headerEnd = Color(0xFF2563EB);
+  static const Color darkColor = Color(0xFF0F172A);
   static const Color mutedColor = Color(0xFF64748B);
   static const Color borderColor = Color(0xFFE2E8F0);
+  static const Color lightBlueBg = Color(0xFFEFF6FF);
+  static const Color softBlueBg = Color(0xFFDBEAFE);
+  static const Color primaryBlueDark = Color(0xFF1D4ED8);
 
   static const List<Map<String, String>> _sortOptions = [
     {'value': 'terbaru', 'label': 'Terbaru'},
@@ -126,10 +129,10 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: const Color(0xFFF8FAFC),
       body: Column(
         children: [
-          _buildPurpleHeader(context),
+          _buildHeader(context),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -137,7 +140,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
                 final horizontalPadding = isSmallScreen ? 16.0 : 20.0;
 
                 return RefreshIndicator(
-                  color: purpleHeaderStart,
+                  color: primaryColor,
                   onRefresh: _loadMateri,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -165,7 +168,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
     );
   }
 
-  Widget _buildPurpleHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context) {
     final isSmallScreen = MediaQuery.sizeOf(context).width < 360;
     final materiCount = _materiList.length;
 
@@ -174,9 +177,9 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            purpleHeaderStart,
-            purpleHeaderMid,
-            purpleHeaderEnd,
+            headerStart,
+            headerMid,
+            headerEnd,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -444,7 +447,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
             width: 65,
             height: 65,
             decoration: BoxDecoration(
-              color: const Color(0xFFEEF2FF),
+              color: lightBlueBg,
               borderRadius: BorderRadius.circular(18),
             ),
             child: const Icon(
@@ -516,7 +519,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEEF2FF),
+                      color: softBlueBg,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -526,7 +529,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF3730A3),
+                        color: primaryBlueDark,
                       ),
                     ),
                   ),
@@ -539,7 +542,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
                   vertical: 6,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3EEFF),
+                  color: lightBlueBg,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -547,7 +550,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: purpleHeaderStart,
+                    color: primaryBlueDark,
                   ),
                 ),
               ),
@@ -595,7 +598,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF6F7FB),
+                  color: const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -629,7 +632,7 @@ class _MateriTerbaruScreenState extends State<MateriTerbaruScreen> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: darkColor,
+                  color: primaryBlueDark,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(

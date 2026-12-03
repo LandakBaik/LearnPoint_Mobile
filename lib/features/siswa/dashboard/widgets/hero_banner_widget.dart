@@ -14,6 +14,7 @@ class HeroBannerWidget extends StatelessWidget {
   final VoidCallback? onContinueTap;
   final String? continueSubject;
   final String? continueTitle;
+  final String? continueTypeLabel;
   final double continueProgress;
 
   const HeroBannerWidget({
@@ -27,66 +28,21 @@ class HeroBannerWidget extends StatelessWidget {
     this.onContinueTap,
     this.continueSubject,
     this.continueTitle,
+    this.continueTypeLabel,
     this.continueProgress = 0.5,
   });
-
-  Widget _buildBannerBackground() {
-    if (activeBanner != null) {
-      final defaultAssetFallback = Image.asset(
-        'assets/images/hero-banner/space-hero.gif',
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => CustomPaint(
-          painter: SpaceFallbackPainter(),
-        ),
-      );
-
-      return BannerMediaView(
-        key: ValueKey('banner_${activeBanner!.kode}'),
-        banner: activeBanner!,
-        defaultWidget: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Color(0xFF1E3A8A),
-                Color(0xFF1D4ED8),
-                Color(0xFF2563EB),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        fallbackWidget: defaultAssetFallback,
-      );
-    }
-
-    if (isBannerLoading) {
-      return const _BannerShimmerBackground(
-        key: ValueKey('banner_shimmer'),
-      );
-    }
-
-    // Fallback jika gagal memuat / offline setelah proses fetch selesai
-    return Image.asset(
-      'assets/images/hero-banner/space-hero.gif',
-      key: const ValueKey('banner_fallback'),
-      fit: BoxFit.cover,
-      gaplessPlayback: true,
-      errorBuilder: (_, _, _) => CustomPaint(
-        painter: SpaceFallbackPainter(),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Dark space container with rounded bottom corners
-        Container(
-          height: 280,
+        // Dark space container with rounded bottom corners (+46px bottom space so
+        // the overlapping card stays completely inside the Stack's hit-test area)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 46),
+          child: Container(
+            height: 280,
           decoration: const BoxDecoration(
             color: Color(0xFF0B1030),
             borderRadius: BorderRadius.only(
@@ -102,35 +58,9 @@ class HeroBannerWidget extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                // Background sesuai active_banner dari API (Shimmer saat loading, GIF/Gradient saat siap)
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 350),
-                  layoutBuilder: (currentChild, previousChildren) {
-                    return Stack(
-                      fit: StackFit.expand,
-                      alignment: Alignment.center,
-                      children: [
-                        ...previousChildren,
-                        if (currentChild != null) currentChild,
-                      ],
-                    );
-                  },
-                  child: _buildBannerBackground(),
-                ),
-                // Gradient overlay to enhance text readability on bright banners
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.black.withValues(alpha: 0.44),
-                        Colors.black.withValues(alpha: 0.28),
-                        const Color(0xFF0B1030).withValues(alpha: 0.78),
-                      ],
-                      stops: const [0.0, 0.45, 1.0],
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                    ),
-                  ),
+                HeroBannerBackground(
+                  activeBanner: activeBanner,
+                  isBannerLoading: isBannerLoading,
                 ),
                 // Header Content
                 SafeArea(
@@ -256,12 +186,13 @@ class HeroBannerWidget extends StatelessWidget {
             ),
           ),
         ),
+        ),
 
         // Floating "Lanjutkan Belajar" Card overlapping at the bottom
         Positioned(
           left: 20,
           right: 20,
-          bottom: -46,
+          bottom: 0,
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -282,53 +213,85 @@ class HeroBannerWidget extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'LANJUTKAN BELAJAR',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        continueTitle != null && continueTitle!.isNotEmpty
-                            ? (continueSubject != null && continueSubject!.isNotEmpty
-                                ? '$continueSubject · $continueTitle'
-                                : continueTitle!)
-                            : 'Mulai Pembelajaran Baru',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // Progress Bar
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: Container(
-                          height: 6,
-                          color: Colors.white.withValues(alpha: 0.3),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: FractionallySizedBox(
-                              widthFactor: continueProgress.clamp(0.1, 1.0),
-                              child: Container(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onContinueTap,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'LANJUTKAN BELAJAR',
+                              style: GoogleFonts.plusJakartaSans(
                                 color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            if (continueTypeLabel != null &&
+                                continueTypeLabel!.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text(
+                                  continueTypeLabel!,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          continueTitle != null && continueTitle!.isNotEmpty
+                              ? (continueSubject != null &&
+                                      continueSubject!.isNotEmpty
+                                  ? '$continueSubject · $continueTitle'
+                                  : continueTitle!)
+                              : 'Mulai Pembelajaran Baru',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        // Progress Bar
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: Container(
+                            height: 6,
+                            color: Colors.white.withValues(alpha: 0.3),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FractionallySizedBox(
+                                widthFactor: continueProgress.clamp(0.1, 1.0),
+                                child: Container(
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),
@@ -390,6 +353,102 @@ class HeroBannerWidget extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class HeroBannerBackground extends StatelessWidget {
+  final BannerItemModel? activeBanner;
+  final bool isBannerLoading;
+
+  const HeroBannerBackground({
+    super.key,
+    this.activeBanner,
+    this.isBannerLoading = false,
+  });
+
+  Widget _buildMedia() {
+    if (activeBanner != null) {
+      final defaultAssetFallback = Image.asset(
+        'assets/images/hero-banner/space-hero.gif',
+        fit: BoxFit.cover,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => CustomPaint(
+          painter: SpaceFallbackPainter(),
+        ),
+      );
+
+      return BannerMediaView(
+        key: ValueKey('banner_${activeBanner!.kode}'),
+        banner: activeBanner!,
+        defaultWidget: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Color(0xFF1E3A8A),
+                Color(0xFF1D4ED8),
+                Color(0xFF2563EB),
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+        ),
+        fallbackWidget: defaultAssetFallback,
+      );
+    }
+
+    if (isBannerLoading) {
+      return const _BannerShimmerBackground(
+        key: ValueKey('banner_shimmer'),
+      );
+    }
+
+    return Image.asset(
+      'assets/images/hero-banner/space-hero.gif',
+      key: const ValueKey('banner_fallback'),
+      fit: BoxFit.cover,
+      gaplessPlayback: true,
+      errorBuilder: (_, _, _) => CustomPaint(
+        painter: SpaceFallbackPainter(),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 350),
+          layoutBuilder: (currentChild, previousChildren) {
+            return Stack(
+              fit: StackFit.expand,
+              alignment: Alignment.center,
+              children: [
+                ...previousChildren,
+                if (currentChild != null) currentChild,
+              ],
+            );
+          },
+          child: _buildMedia(),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.black.withValues(alpha: 0.44),
+                Colors.black.withValues(alpha: 0.28),
+                const Color(0xFF0B1030).withValues(alpha: 0.78),
+              ],
+              stops: const [0.0, 0.45, 1.0],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

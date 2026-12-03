@@ -119,7 +119,7 @@ class StudentStatisticsModel {
       kuisTotal: _asInt(json['kuis_total']),
       ujianGraded: _asInt(json['ujian_dinilai']),
       ujianTotal: _asInt(json['ujian_total']),
-      subjects: _asList(json['nilai_mapel'])
+      subjects: _asList(json['nilai_mapel'] ?? json['list_nilai_mapel'])
           .map(SubjectScoreModel.fromJson)
           .toList(),
       monthlyScores: _asList(progress['monthly_summary'])

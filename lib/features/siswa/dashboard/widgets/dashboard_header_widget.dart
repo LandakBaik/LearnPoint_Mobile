@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:learnpoint_mobile/core/widgets/learnpoint_logo.dart';
 import 'package:provider/provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
@@ -76,13 +77,9 @@ class DashboardHeaderWidget extends StatelessWidget {
             : '-');
 
     final Color textColor = isLight ? const Color(0xFF1E1B4B) : Colors.white;
-    final Color boxBg = isLight
-        ? const Color(0xFF4F46E5).withValues(alpha: 0.12)
-        : Colors.white.withValues(alpha: 0.16);
     final Color boxBorder = isLight
         ? const Color(0xFF4F46E5).withValues(alpha: 0.25)
         : Colors.white.withValues(alpha: 0.3);
-    final Color iconColor = isLight ? const Color(0xFF4F46E5) : Colors.white;
     final Color smpBg = isLight
         ? const Color(0xFFE0E7FF)
         : Colors.white.withValues(alpha: 0.2);
@@ -102,21 +99,9 @@ class DashboardHeaderWidget extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: boxBg,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: boxBorder,
-                  ),
-                ),
-                child: Icon(
-                  Icons.auto_stories_rounded,
-                  color: iconColor,
-                  size: 22,
-                ),
+              LearnPointLogo(
+                size: 40,
+                borderColor: boxBorder,
               ),
               const SizedBox(width: 10),
               Flexible(

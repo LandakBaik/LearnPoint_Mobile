@@ -7,6 +7,7 @@ class UserModel {
   final String status;
   final SiswaData? siswa;
   final GuruData? guru;
+  final WaliMuridData? waliMurid;
 
   UserModel({
     required this.id,
@@ -17,9 +18,11 @@ class UserModel {
     this.status = 'aktif',
     this.siswa,
     this.guru,
+    this.waliMurid,
   });
 
   bool get isSiswa => role.toLowerCase() == 'siswa';
+  bool get isWaliMurid => role.toLowerCase() == 'wali_murid';
   bool get isGuru => role.toLowerCase() == 'guru';
   bool get isAdmin => role.toLowerCase() == 'operator' || role.toLowerCase() == 'admin';
 
@@ -37,6 +40,9 @@ class UserModel {
       guru: json['guru'] != null && json['guru'] is Map<String, dynamic>
           ? GuruData.fromJson(json['guru'] as Map<String, dynamic>)
           : null,
+      waliMurid: json['wali_murid'] != null && json['wali_murid'] is Map<String, dynamic>
+          ? WaliMuridData.fromJson(json['wali_murid'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -50,6 +56,7 @@ class UserModel {
       'status': status,
       if (siswa != null) 'siswa': siswa!.toJson(),
       if (guru != null) 'guru': guru!.toJson(),
+      if (waliMurid != null) 'wali_murid': waliMurid!.toJson(),
     };
   }
 }
@@ -85,6 +92,16 @@ class SiswaData {
       resolvedKelas = json['kelas']['nama_kelas']?.toString();
     }
 
+    final rawWali = json['wali_murid'];
+    final Map<String, dynamic>? waliMap =
+        rawWali is Map ? Map<String, dynamic>.from(rawWali) : null;
+    final String? resolvedWaliNama = waliMap != null
+        ? waliMap['nama']?.toString()
+        : (rawWali?.toString() ?? json['nama_ayah']?.toString());
+    final String? resolvedWaliHp = json['nohp_wali']?.toString() ??
+        waliMap?['nomor_hp']?.toString() ??
+        json['no_telp_ortu']?.toString();
+
     return SiswaData(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
       nis: json['nis']?.toString(),
@@ -93,8 +110,8 @@ class SiswaData {
       alamat: json['alamat'],
       tanggalLahir: json['tanggal_lahir'],
       jenisKelamin: json['jenis_kelamin'] ?? json['jenisKelamin'],
-      waliMurid: json['wali_murid'] ?? json['nama_ayah'],
-      nohpWali: json['nohp_wali'] ?? json['no_telp_ortu'],
+      waliMurid: resolvedWaliNama,
+      nohpWali: resolvedWaliHp,
       namaKelas: resolvedKelas ?? json['nama_kelas'],
     );
   }
@@ -149,6 +166,84 @@ class GuruData {
       'nohp': nohp,
     };
   }
+}
+
+class AnakSummaryData {
+  final int id;
+  final String namaSiswa;
+  final String? nis;
+  final String status;
+  final String? namaKelas;
+
+  AnakSummaryData({
+    required this.id,
+    required this.namaSiswa,
+    this.nis,
+    this.status = 'aktif',
+    this.namaKelas,
+  });
+
+  factory AnakSummaryData.fromJson(Map<String, dynamic> json) {
+    String? kelasNama = json['nama_kelas']?.toString();
+    if (kelasNama == null && json['kelas'] is Map<String, dynamic>) {
+      kelasNama = (json['kelas'] as Map<String, dynamic>)['nama_kelas']?.toString();
+    }
+    return AnakSummaryData(
+      id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
+      namaSiswa: json['nama_siswa']?.toString() ?? '-',
+      nis: json['nis']?.toString(),
+      status: json['status']?.toString() ?? 'aktif',
+      namaKelas: kelasNama,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nama_siswa': namaSiswa,
+        'nis': nis,
+        'status': status,
+        'nama_kelas': namaKelas,
+      };
+}
+
+class WaliMuridData {
+  final int id;
+  final String nama;
+  final String? nomorHp;
+  final int siswasCount;
+  final List<AnakSummaryData> anak;
+
+  WaliMuridData({
+    required this.id,
+    required this.nama,
+    this.nomorHp,
+    this.siswasCount = 0,
+    this.anak = const [],
+  });
+
+  factory WaliMuridData.fromJson(Map<String, dynamic> json) {
+    final rawAnak = json['anak'] is List ? json['anak'] as List : const [];
+    return WaliMuridData(
+      id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
+      nama: json['nama']?.toString() ?? '',
+      nomorHp: json['nomor_hp']?.toString(),
+      siswasCount: json['siswas_count'] is int
+          ? json['siswas_count']
+          : int.tryParse(json['siswas_count']?.toString() ?? '') ?? rawAnak.length,
+      anak: rawAnak
+          .whereType<Map>()
+          .map((e) => AnakSummaryData.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'nama': nama,
+        'nomor_hp': nomorHp,
+        'siswas_count': siswasCount,
+        'anak': anak.map((e) => e.toJson()).toList(),
+      };
 }
 
 class AuthResponse {
