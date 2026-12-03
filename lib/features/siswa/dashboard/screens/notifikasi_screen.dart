@@ -340,7 +340,7 @@ class _NotificationCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Padding(
-                        padding: const EdgeInsets.only(top: 4),
+                        padding: const EdgeInsets.only(top: 2),
                         child: Text(
                           notification.title,
                           style: const TextStyle(
@@ -353,7 +353,7 @@ class _NotificationCard extends StatelessWidget {
                     ),
                     if (!notification.isRead)
                       const Padding(
-                        padding: EdgeInsets.only(left: 8, top: 10),
+                        padding: EdgeInsets.only(left: 8, top: 7),
                         child: CircleAvatar(
                           radius: 4,
                           backgroundColor: Color(0xFF2563EB),
@@ -363,23 +363,28 @@ class _NotificationCard extends StatelessWidget {
                     IconButton(
                       onPressed: onDelete,
                       tooltip: 'Hapus notifikasi',
-                      padding: const EdgeInsets.all(10),
-                      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints.tightFor(
+                        width: 32,
+                        height: 32,
+                      ),
+                      visualDensity: VisualDensity.compact,
                       style: IconButton.styleFrom(
                         backgroundColor: const Color(0xFFFEF2F2),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                         ),
                       ),
                       icon: const Icon(
                         Icons.delete_outline_rounded,
-                        size: 24,
+                        size: 18,
                         color: Color(0xFFEF4444),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(notification.message, style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF475569))),
                 const SizedBox(height: 10),
                 Text(notification.timeAgo, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF64748B))),

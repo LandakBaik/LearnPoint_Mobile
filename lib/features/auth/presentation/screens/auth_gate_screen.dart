@@ -9,6 +9,7 @@ import 'package:learnpoint_mobile/features/auth/presentation/screens/login_scree
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/navigation/siswa_main_shell.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
+import 'package:learnpoint_mobile/features/wali_murid/screens/wali_murid_main_shell.dart';
 
 /// Gerbang awal aplikasi untuk memulihkan sesi login tersimpan secara otomatis.
 class AuthGateScreen extends StatefulWidget {
@@ -55,7 +56,18 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
     if (!mounted) return;
 
     if (result.authenticated && result.user != null) {
-      context.read<ProfileProvider>().seedFromUser(result.user!);
+      final user = result.user!;
+      if (user.isWaliMurid) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => WaliMuridMainShell(initialUser: user),
+          ),
+        );
+        return;
+      }
+
+      context.read<ProfileProvider>().seedFromUser(user);
       context.read<NotificationProvider>().refreshUnreadCount();
 
       Navigator.pushReplacement(

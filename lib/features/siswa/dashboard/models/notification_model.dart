@@ -23,15 +23,19 @@ class NotificationModel {
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
     final rawData = json['data'];
+    final dataMap = rawData is Map
+        ? Map<String, dynamic>.from(rawData)
+        : <String, dynamic>{};
+    if (json['id_referensi'] != null && !dataMap.containsKey('id_referensi')) {
+      dataMap['id_referensi'] = json['id_referensi'];
+    }
     return NotificationModel(
       id: json['id'].toString(),
       title: (json['judul'] ?? json['title'] ?? 'Notifikasi').toString(),
       message: (json['pesan'] ?? json['message'] ?? '').toString(),
       type: (json['tipe'] ?? json['type'] ?? 'info').toString(),
       url: json['url']?.toString(),
-      data: rawData is Map
-          ? Map<String, dynamic>.from(rawData)
-          : const <String, dynamic>{},
+      data: dataMap,
       isRead: json['is_read'] == true || json['is_read'] == 1,
       timeAgo: (json['time_ago'] ?? json['time'] ?? 'Baru saja').toString(),
     );

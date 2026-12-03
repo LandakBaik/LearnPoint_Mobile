@@ -23,7 +23,7 @@ class LearnPointApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-        scaffoldBackgroundColor: const Color(0xFFF6F8FC),
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
       ),
       home: const TugasPage(),
     );
@@ -45,13 +45,16 @@ class _TugasPageState extends State<TugasPage> {
 
   String selectedSort = 'terbaru';
 
-  static const Color primaryColor = Color(0xFF4F46E5);
-  static const Color purpleHeaderStart = Color(0xFF7B4AE2);
-  static const Color purpleHeaderMid = Color(0xFF6D3CE0);
-  static const Color purpleHeaderEnd = Color(0xFF8154E8);
-  static const Color darkColor = Color(0xFF1E1B4B);
+  static const Color primaryColor = Color(0xFF2563EB);
+  static const Color headerStart = Color(0xFF1E3A8A);
+  static const Color headerMid = Color(0xFF1D4ED8);
+  static const Color headerEnd = Color(0xFF2563EB);
+  static const Color darkColor = Color(0xFF0F172A);
   static const Color mutedColor = Color(0xFF64748B);
   static const Color borderColor = Color(0xFFE2E8F0);
+  static const Color lightBlueBg = Color(0xFFEFF6FF);
+  static const Color softBlueBg = Color(0xFFDBEAFE);
+  static const Color primaryBlueDark = Color(0xFF1D4ED8);
 
   final List<Map<String, String>> sortOptions = [
     {
@@ -323,10 +326,10 @@ class _TugasPageState extends State<TugasPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: const Color(0xFFF8FAFC),
       body: Column(
         children: [
-          _buildPurpleHeader(context),
+          _buildHeader(context),
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -334,7 +337,7 @@ class _TugasPageState extends State<TugasPage> {
                 final horizontalPadding = isSmallScreen ? 16.0 : 20.0;
 
                 return RefreshIndicator(
-                  color: purpleHeaderStart,
+                  color: primaryColor,
                   onRefresh: _loadTasks,
                   child: SingleChildScrollView(
                     physics: const AlwaysScrollableScrollPhysics(),
@@ -363,10 +366,10 @@ class _TugasPageState extends State<TugasPage> {
   }
 
   // ============================================================
-  // PURPLE GRADIENT HEADER (REFERENSI MAPEL / DASHBOARD)
+  // BLUE GRADIENT HEADER (SELARAS DENGAN DASHBOARD & MAPEL)
   // ============================================================
 
-  Widget _buildPurpleHeader(BuildContext context) {
+  Widget _buildHeader(BuildContext context) {
     final isSmallScreen = MediaQuery.sizeOf(context).width < 360;
     final pendingCount = tasks.length;
 
@@ -375,9 +378,9 @@ class _TugasPageState extends State<TugasPage> {
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            purpleHeaderStart,
-            purpleHeaderMid,
-            purpleHeaderEnd,
+            headerStart,
+            headerMid,
+            headerEnd,
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
@@ -679,7 +682,7 @@ class _TugasPageState extends State<TugasPage> {
             width: 65,
             height: 65,
             decoration: BoxDecoration(
-              color: const Color(0xFFEEF2FF),
+              color: lightBlueBg,
               borderRadius: BorderRadius.circular(18),
             ),
             child: const Icon(
@@ -724,9 +727,9 @@ class _TugasPageState extends State<TugasPage> {
     final late = _isLate(task);
 
     final remainingBg =
-        late ? const Color(0xFFFEE2E2) : const Color(0xFFEEF2FF);
+        late ? const Color(0xFFFEE2E2) : lightBlueBg;
     final remainingColor =
-        late ? const Color(0xFF9F1239) : primaryColor;
+        late ? const Color(0xFF9F1239) : primaryBlueDark;
 
     final teacherName = _getTeacherName(task);
     final taskType = _getTaskType(task);
@@ -767,7 +770,7 @@ class _TugasPageState extends State<TugasPage> {
                       vertical: 6,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEEF2FF),
+                      color: softBlueBg,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
@@ -777,7 +780,7 @@ class _TugasPageState extends State<TugasPage> {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF3730A3),
+                        color: primaryBlueDark,
                       ),
                     ),
                   ),
@@ -845,7 +848,7 @@ class _TugasPageState extends State<TugasPage> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF6F7FB),
+                  color: const Color(0xFFF1F5F9),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
@@ -879,7 +882,7 @@ class _TugasPageState extends State<TugasPage> {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF3EEFF),
+                  color: lightBlueBg,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
@@ -887,7 +890,7 @@ class _TugasPageState extends State<TugasPage> {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: purpleHeaderStart,
+                    color: primaryBlueDark,
                   ),
                 ),
               ),
@@ -1021,12 +1024,12 @@ class _TugasPageState extends State<TugasPage> {
       description: task['deskripsi']?.toString() ?? '',
       deadline: task['deadline']?.toString() ?? '',
       timeRemainingTag: remaining,
-      subjectColor: const Color(0xFF687995),
+      subjectColor: const Color(0xFF1D4ED8),
       accentBorderColor: late
           ? const Color(0xFFE45B5B)
           : primaryColor,
       icon: Icons.description_outlined,
-      iconBgColor: const Color(0xFFF0F4F9),
+      iconBgColor: softBlueBg,
       isSubmitted: false,
       type: taskType,
     );

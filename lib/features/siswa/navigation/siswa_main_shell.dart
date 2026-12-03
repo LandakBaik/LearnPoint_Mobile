@@ -46,8 +46,14 @@ class _BottomNavSiswaState extends State<BottomNavSiswa>
     }
   }
 
-  final List<Widget> _pages = [
-    const SiswaDashboardScreen(),
+  late final List<Widget> _pages = [
+    SiswaDashboardScreen(
+      onNavigateToMapel: () {
+        if (mounted) {
+          setState(() => _currentIndex = 1);
+        }
+      },
+    ),
     const MapelScreen(),
     // const UjianScreen(),
     const Quiz(),

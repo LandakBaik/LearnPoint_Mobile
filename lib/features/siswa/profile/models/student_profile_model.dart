@@ -275,10 +275,19 @@ class StudentProfileModel {
     final dateOfBirth = _formatDate(rawDob);
 
     final rawAddress = (detail?['alamat'] ?? '').toString().trim();
-    final rawParentName = (detail?['wali_murid'] ?? '').toString().trim();
+    final rawWaliObj = detail?['wali_murid'] is Map
+        ? Map<String, dynamic>.from(detail!['wali_murid'] as Map)
+        : (detail?['wali_murid_detail'] is Map
+            ? Map<String, dynamic>.from(detail!['wali_murid_detail'] as Map)
+            : null);
+    final rawParentName = rawWaliObj != null
+        ? (rawWaliObj['nama'] ?? '').toString().trim()
+        : (detail?['wali_murid'] ?? '').toString().trim();
     final rawPhone = isGuruRole
         ? (detail?['nomor_telepon'] ?? detail?['nohp'] ?? '').toString().trim()
-        : (detail?['nohp_wali'] ?? '').toString().trim();
+        : ((detail?['nohp_wali'] ?? rawWaliObj?['nomor_hp'] ?? '')
+            .toString()
+            .trim());
 
     final rawAgama = detail?['agama']?.toString().trim();
     final rawSchool =

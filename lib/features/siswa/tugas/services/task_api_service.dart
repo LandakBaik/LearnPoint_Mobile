@@ -7,7 +7,6 @@ class TaskApiService {
   static Future<List<Map<String, dynamic>>> getTasks() async {
     try {
       final response = await ApiConfig.dio.get('/siswa/tugas');
-
       final payload = _getPayload(response.data);
 
       dynamic listData = payload;
@@ -37,7 +36,6 @@ class TaskApiService {
   static Future<Map<String, dynamic>> getTaskDetail(String id) async {
     try {
       final response = await ApiConfig.dio.get('/siswa/tugas/$id');
-
       final payload = _getPayload(response.data);
 
       if (payload is Map) {
@@ -62,15 +60,12 @@ class TaskApiService {
     required PlatformFile file,
   }) async {
     try {
-      // Membaca isi file.
       final fileBytes = await file.readAsBytes();
 
-      // Membuat multipart form data.
       final formData = FormData.fromMap({
         'file_jawaban': MultipartFile.fromBytes(fileBytes, filename: file.name),
       });
 
-      // Mengirim file ke Laravel API.
       final response = await ApiConfig.dio.post(
         '/siswa/tugas/$id/kumpulkan',
         data: formData,
@@ -92,7 +87,50 @@ class TaskApiService {
     }
   }
 
-  /// Mengambil isi data dari response successResponse Laravel.
+  /// Mengambil detail tugas pilihan ganda beserta soal, pengumpulan,
+  /// dan jawaban siswa (seluruh payload dari Laravel).
+  static Future<Map<String, dynamic>> getPilganDetail(String id) async {
+    try {
+      final response = await ApiConfig.dio.get('/siswa/tugas/$id');
+      final payload = _getPayload(response.data);
+
+      if (payload is Map) {
+        return Map<String, dynamic>.from(payload);
+      }
+
+      throw Exception('Format detail tugas tidak sesuai.');
+    } on DioException catch (e) {
+      throw Exception(_getErrorMessage(e));
+    }
+  }
+
+  /// Mengirim jawaban ketiga jenis soal.
+  ///
+
+  static Future<Map<String, dynamic>> submitPilgan({
+    required String id,
+    required Map<String, dynamic> answers,
+  }) async {
+    try {
+      final response = await ApiConfig.dio.post(
+        '/siswa/tugas/$id/kumpulkan',
+        data: {'jawaban': answers},
+        options: Options(headers: {'Accept': 'application/json'}),
+      );
+
+      final payload = _getPayload(response.data);
+
+      if (payload is Map) {
+        return Map<String, dynamic>.from(payload);
+      }
+
+      return {};
+    } on DioException catch (e) {
+      throw Exception(_getErrorMessage(e));
+    }
+  }
+
+  /// Mengambil isi data dari response Laravel.
   static dynamic _getPayload(dynamic responseData) {
     if (responseData is Map) {
       return responseData['data'] ?? responseData;
@@ -131,53 +169,10 @@ class TaskApiService {
       return 'Akun tidak memiliki akses ke tugas ini.';
     }
 
+    if (e.response?.statusCode == 422) {
+      return 'Jawaban tidak valid. Periksa kembali semua jawaban.';
+    }
+
     return e.message ?? 'Terjadi kesalahan saat menghubungi server.';
-  }
-
-  /// Mengambil detail tugas beserta soal pilihan ganda.
-  static Future<Map<String, dynamic>> getPilganDetail(String id) async {
-    try {
-      final response = await ApiConfig.dio.get('/siswa/tugas/$id');
-
-      final payload = _getPayload(response.data);
-
-      if (payload is Map) {
-        final tugas = payload['tugas'];
-
-        if (tugas is Map) {
-          return Map<String, dynamic>.from(tugas);
-        }
-
-        return Map<String, dynamic>.from(payload);
-      }
-
-      throw Exception('Format detail tugas tidak sesuai.');
-    } on DioException catch (e) {
-      throw Exception(_getErrorMessage(e));
-    }
-  }
-
-  /// Mengirim jawaban pilihan ganda.
-  static Future<Map<String, dynamic>> submitPilgan({
-    required String id,
-    required Map<String, String> answers,
-  }) async {
-    try {
-      final response = await ApiConfig.dio.post(
-        '/siswa/tugas/$id/kumpulkan',
-        data: {'jawaban': answers},
-        options: Options(headers: {'Accept': 'application/json'}),
-      );
-
-      final payload = _getPayload(response.data);
-
-      if (payload is Map) {
-        return Map<String, dynamic>.from(payload);
-      }
-
-      return {};
-    } on DioException catch (e) {
-      throw Exception(_getErrorMessage(e));
-    }
   }
 }
