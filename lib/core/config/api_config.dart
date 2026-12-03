@@ -167,6 +167,14 @@ class ApiConfig {
   static String siswaUjianBukaKunciKodeEndpoint(int ujianId) =>
       '$baseUrl/siswa/ujian/$ujianId/buka-kunci-kode';
 
+  // ==========================================
+  // Endpoints Wali Murid (Monitoring Nilai Multi-Anak)
+  // ==========================================
+  static String get waliMuridAnakEndpoint => '$baseUrl/wali-murid/anak';
+  static String get waliMuridDashboardEndpoint => '$baseUrl/wali-murid/dashboard';
+  static String get waliMuridStatistikEndpoint => '$baseUrl/wali-murid/statistik';
+  static String get waliMuridNilaiEndpoint => '$baseUrl/wali-murid/nilai';
+
   /// Menyamakan scheme, host, dan port URL dari Laravel (misal `/api/file/...`
   /// atau `http://localhost:8000/api/file/...`) dengan [baseUrl] aktif agar
   /// selalu dapat diakses dari emulator maupun perangkat fisik.
