@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:learnpoint_mobile/core/config/api_config.dart';
 import 'package:learnpoint_mobile/core/widgets/authenticated_file_preview_page.dart';
+import 'package:learnpoint_mobile/features/siswa/materi/data/materi_preferences_service.dart';
 import 'package:learnpoint_mobile/features/siswa/tugas/models/task_model.dart';
 import 'package:learnpoint_mobile/features/siswa/tugas/services/task_api_service.dart';
 
@@ -43,8 +44,35 @@ class _DetailTugasPilganScreenState extends State<DetailTugasPilganScreen> {
     super.initState();
 
     isSubmitted = widget.task.isSubmitted;
+    _recordLastTugas();
 
     loadDetail();
+  }
+
+  Future<void> _recordLastTugas({
+    String? subject,
+    String? title,
+    String? deskripsi,
+    String? deadline,
+    bool? submitted,
+    double? loadedScore,
+  }) async {
+    await MateriPreferencesService.saveLastTugas(
+      id: int.tryParse(widget.task.id),
+      subject: (subject != null && subject.trim().isNotEmpty)
+          ? subject.trim()
+          : widget.task.subject,
+      title: (title != null && title.trim().isNotEmpty)
+          ? title.trim()
+          : widget.task.title,
+      deskripsi: deskripsi ?? widget.task.description,
+      taskType: 'pilihan_ganda',
+      deadline: deadline ?? widget.task.deadline,
+      timeRemainingTag: widget.task.timeRemainingTag,
+      isSubmitted: submitted ?? isSubmitted,
+      score: loadedScore?.toString() ?? widget.task.score,
+      footerNote: widget.task.footerNote,
+    );
   }
 
   // ============================================================
@@ -126,6 +154,18 @@ class _DetailTugasPilganScreenState extends State<DetailTugasPilganScreen> {
         isSubmitted = submitted || widget.task.isSubmitted;
         isLoading = false;
       });
+
+      final info = loadedTaskData['tugas'] is Map
+          ? loadedTaskData['tugas'] as Map
+          : loadedTaskData;
+      await _recordLastTugas(
+        subject: info['mapel']?.toString(),
+        title: info['judul']?.toString(),
+        deskripsi: info['deskripsi']?.toString(),
+        deadline: info['deadline']?.toString(),
+        submitted: submitted || widget.task.isSubmitted,
+        loadedScore: loadedScore,
+      );
     } catch (e) {
       if (!mounted) return;
 

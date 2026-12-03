@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 
 import 'package:learnpoint_mobile/core/config/api_config.dart';
 import 'package:learnpoint_mobile/core/widgets/authenticated_file_preview_page.dart';
+import 'package:learnpoint_mobile/features/siswa/materi/data/materi_preferences_service.dart';
 import 'package:learnpoint_mobile/features/siswa/tugas/models/task_model.dart';
 
 class DetailTugasPage extends StatefulWidget {
@@ -60,7 +61,34 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
     super.initState();
 
     isSubmitted = widget.task.isSubmitted;
+    _recordLastTugas();
     loadDetail();
+  }
+
+  Future<void> _recordLastTugas({
+    String? subject,
+    String? title,
+    String? deskripsi,
+    String? deadline,
+    bool? submitted,
+    double? loadedScore,
+  }) async {
+    await MateriPreferencesService.saveLastTugas(
+      id: int.tryParse(widget.task.id),
+      subject: (subject != null && subject.trim().isNotEmpty)
+          ? subject.trim()
+          : widget.task.subject,
+      title: (title != null && title.trim().isNotEmpty)
+          ? title.trim()
+          : widget.task.title,
+      deskripsi: deskripsi ?? widget.task.description,
+      taskType: widget.task.type,
+      deadline: deadline ?? widget.task.deadline,
+      timeRemainingTag: widget.task.timeRemainingTag,
+      isSubmitted: submitted ?? isSubmitted,
+      score: loadedScore?.toString() ?? widget.task.score,
+      footerNote: widget.task.footerNote,
+    );
   }
 
   // ============================================================
@@ -179,6 +207,16 @@ class _DetailTugasPageState extends State<DetailTugasPage> {
 
         isLoading = false;
       });
+
+      final info = result['tugas'] is Map ? result['tugas'] as Map : result;
+      await _recordLastTugas(
+        subject: info['mapel']?.toString(),
+        title: info['judul']?.toString(),
+        deskripsi: info['deskripsi']?.toString(),
+        deadline: info['deadline']?.toString(),
+        submitted: newIsSubmitted || widget.task.isSubmitted,
+        loadedScore: newScore,
+      );
     } on DioException catch (e) {
       if (!mounted) return;
 

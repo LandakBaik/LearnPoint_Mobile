@@ -14,6 +14,7 @@ class HeroBannerWidget extends StatelessWidget {
   final VoidCallback? onContinueTap;
   final String? continueSubject;
   final String? continueTitle;
+  final String? continueTypeLabel;
   final double continueProgress;
 
   const HeroBannerWidget({
@@ -27,6 +28,7 @@ class HeroBannerWidget extends StatelessWidget {
     this.onContinueTap,
     this.continueSubject,
     this.continueTitle,
+    this.continueTypeLabel,
     this.continueProgress = 0.5,
   });
 
@@ -35,9 +37,12 @@ class HeroBannerWidget extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Dark space container with rounded bottom corners
-        Container(
-          height: 280,
+        // Dark space container with rounded bottom corners (+46px bottom space so
+        // the overlapping card stays completely inside the Stack's hit-test area)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 46),
+          child: Container(
+            height: 280,
           decoration: const BoxDecoration(
             color: Color(0xFF0B1030),
             borderRadius: BorderRadius.only(
@@ -181,12 +186,13 @@ class HeroBannerWidget extends StatelessWidget {
             ),
           ),
         ),
+        ),
 
         // Floating "Lanjutkan Belajar" Card overlapping at the bottom
         Positioned(
           left: 20,
           right: 20,
-          bottom: -46,
+          bottom: 0,
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -207,53 +213,85 @@ class HeroBannerWidget extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'LANJUTKAN BELAJAR',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.8,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        continueTitle != null && continueTitle!.isNotEmpty
-                            ? (continueSubject != null && continueSubject!.isNotEmpty
-                                ? '$continueSubject · $continueTitle'
-                                : continueTitle!)
-                            : 'Mulai Pembelajaran Baru',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.plusJakartaSans(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      // Progress Bar
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(3),
-                        child: Container(
-                          height: 6,
-                          color: Colors.white.withValues(alpha: 0.3),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: FractionallySizedBox(
-                              widthFactor: continueProgress.clamp(0.1, 1.0),
-                              child: Container(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: onContinueTap,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'LANJUTKAN BELAJAR',
+                              style: GoogleFonts.plusJakartaSans(
                                 color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            if (continueTypeLabel != null &&
+                                continueTypeLabel!.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text(
+                                  continueTypeLabel!,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    color: Colors.white,
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          continueTitle != null && continueTitle!.isNotEmpty
+                              ? (continueSubject != null &&
+                                      continueSubject!.isNotEmpty
+                                  ? '$continueSubject · $continueTitle'
+                                  : continueTitle!)
+                              : 'Mulai Pembelajaran Baru',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        // Progress Bar
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(3),
+                          child: Container(
+                            height: 6,
+                            color: Colors.white.withValues(alpha: 0.3),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FractionallySizedBox(
+                                widthFactor: continueProgress.clamp(0.1, 1.0),
+                                child: Container(
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(width: 16),

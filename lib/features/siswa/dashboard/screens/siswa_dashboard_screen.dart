@@ -25,7 +25,9 @@ import 'package:learnpoint_mobile/features/siswa/materi/models/materi_model.dart
 import 'package:learnpoint_mobile/features/siswa/tugas/services/task_api_service.dart';
 
 class SiswaDashboardScreen extends StatefulWidget {
-  const SiswaDashboardScreen({super.key});
+  final VoidCallback? onNavigateToMapel;
+
+  const SiswaDashboardScreen({super.key, this.onNavigateToMapel});
 
   @override
   State<SiswaDashboardScreen> createState() => _SiswaDashboardScreenState();
@@ -34,7 +36,7 @@ class SiswaDashboardScreen extends StatefulWidget {
 class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
   final GlobalKey<MateriDashboardWidgetState> _materiWidgetKey =
       GlobalKey<MateriDashboardWidgetState>();
-  LastReadMateri? _lastReadMateri;
+  LastLearningActivity? _lastActivity;
 
   // DATA TUGAS DARI API
   List<Map<String, dynamic>> _taskList = [];
@@ -57,7 +59,7 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
       context.read<ProfileProvider>().ensureLoaded();
     });
 
-    _loadLastReadMateri();
+    _loadLastActivity();
     _loadDashboardTasks();
     _loadActiveBanner();
     _loadSchedule();
@@ -66,7 +68,7 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
   Future<void> _handleRefresh() async {
     await Future.wait([
       _refreshProviders(),
-      _loadLastReadMateri(),
+      _loadLastActivity(),
       _loadDashboardTasks(),
       _loadActiveBanner(),
       _loadSchedule(),
@@ -105,13 +107,13 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
     }
   }
 
-  Future<void> _loadLastReadMateri() async {
-    final data = await MateriPreferencesService.getLastRead();
+  Future<void> _loadLastActivity() async {
+    final data = await MateriPreferencesService.getLastActivity();
 
     if (!mounted) return;
 
     setState(() {
-      _lastReadMateri = data;
+      _lastActivity = data;
     });
   }
 
@@ -466,19 +468,22 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
             ListenableBuilder(
               listenable: Listenable.merge([
                 GachaService.activeBannerNotifier,
-                MateriPreferencesService.lastReadNotifier,
+                MateriPreferencesService.lastActivityNotifier,
                 MateriPreferencesService.lastReadCompletedNotifier,
               ]),
               builder: (context, _) {
                 final activeBanner = GachaService.activeBannerNotifier.value;
-                final lastRead =
-                    MateriPreferencesService.lastReadNotifier.value ??
-                    _lastReadMateri;
+                final lastActivity =
+                    MateriPreferencesService.lastActivityNotifier.value ??
+                    _lastActivity;
                 final isLastCompleted =
                     MateriPreferencesService.lastReadCompletedNotifier.value;
-                final double continueProgress = lastRead == null
+                final double continueProgress = lastActivity == null
                     ? 0.1
                     : (isLastCompleted ? 1.0 : 0.5);
+                final String? typeLabel = lastActivity == null
+                    ? null
+                    : (lastActivity.isTugas ? 'TUGAS' : 'MATERI');
 
                 return HeroBannerWidget(
                   profile: context.watch<ProfileProvider>().currentProfile,
@@ -493,50 +498,101 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
                       ),
                     );
                   },
-                  continueSubject: lastRead?.subject,
-                  continueTitle: lastRead?.title,
+                  continueSubject: lastActivity?.subject,
+                  continueTitle: lastActivity?.title,
+                  continueTypeLabel: typeLabel,
                   continueProgress: continueProgress,
                   onContinueTap: () async {
-                    if (lastRead != null) {
-                      MateriItemModel? itemModel;
-
-                      if (lastRead.id != null) {
-                        itemModel = MateriItemModel(
-                          id: lastRead.id!,
-                          judul: lastRead.title,
-                          deskripsi: lastRead.deskripsi,
-                          urlYoutube: lastRead.urlYoutube,
-                          fileMateri: lastRead.fileMateri,
-                          fileUrl: lastRead.fileUrl,
-                          guru: lastRead.guru,
+                    if (lastActivity != null) {
+                      if (lastActivity.isTugas &&
+                          lastActivity.id != null &&
+                          lastActivity.id! > 0) {
+                        final rawType = (lastActivity.taskType ?? 'upload')
+                            .toLowerCase()
+                            .trim();
+                        final isPilgan =
+                            rawType == 'pilihan_ganda' || rawType == 'pilgan';
+                        final taskModel = TaskModel(
+                          id: lastActivity.id.toString(),
+                          subject: lastActivity.subject,
+                          title: lastActivity.title,
+                          description: lastActivity.deskripsi ?? '',
+                          deadline: (lastActivity.deadline ?? '')
+                              .replaceFirst('Batas: ', ''),
+                          timeRemainingTag: lastActivity.timeRemainingTag ?? '',
+                          subjectColor: const Color(0xFF1D4ED8),
+                          accentBorderColor: const Color(0xFF1D4ED8),
+                          icon: Icons.assignment_outlined,
+                          iconBgColor: const Color(0xFFDBEAFE),
+                          isSubmitted: lastActivity.isSubmitted,
+                          score: lastActivity.score,
+                          footerNote: lastActivity.footerNote,
+                          type: isPilgan ? 'pilihan_ganda' : 'upload',
                         );
+
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => isPilgan
+                                ? DetailTugasPilganScreen(task: taskModel)
+                                : DetailTugasPage(task: taskModel),
+                          ),
+                        );
+                        if (!mounted) return;
+                        await Future.wait([
+                          _loadLastActivity(),
+                          _loadDashboardTasks(),
+                        ]);
+                        return;
                       }
 
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => DetailMateriPage(
-                            title: lastRead.title,
-                            subject: lastRead.subject,
-                            duration: '15 Menit',
-                            materiItem: itemModel,
+                      if (lastActivity.isMateri) {
+                        MateriItemModel? itemModel;
+
+                        if (lastActivity.id != null) {
+                          itemModel = MateriItemModel(
+                            id: lastActivity.id!,
+                            judul: lastActivity.title,
+                            deskripsi: lastActivity.deskripsi,
+                            urlYoutube: lastActivity.urlYoutube,
+                            fileMateri: lastActivity.fileMateri,
+                            fileUrl: lastActivity.fileUrl,
+                            guru: lastActivity.guru,
+                          );
+                        }
+
+                        await Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => DetailMateriPage(
+                              title: lastActivity.title,
+                              subject: lastActivity.subject,
+                              duration: '15 Menit',
+                              materiItem: itemModel,
+                            ),
                           ),
-                        ),
-                      );
+                        );
+                        if (!mounted) return;
+                        await _loadLastActivity();
+                        return;
+                      }
+                    }
+
+                    if (widget.onNavigateToMapel != null) {
+                      widget.onNavigateToMapel!();
                     } else {
                       await Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const MapelScreen(),
                         ),
                       );
+                      if (!mounted) return;
+                      await _loadLastActivity();
                     }
-
-                    _loadLastReadMateri();
                   },
                 );
               },
             ),
 
-            const SizedBox(height: 50),
+            const SizedBox(height: 4),
 
             // 2. Section: Tugas Terbaru
             Padding(

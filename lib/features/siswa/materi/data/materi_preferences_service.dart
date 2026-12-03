@@ -2,6 +2,125 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+enum LearningActivityType { materi, tugas }
+
+/// Model terpadu untuk aktivitas belajar terakhir yang dikunjungi siswa
+/// (dapat berupa Materi ataupun Tugas) pada kartu "LANJUTKAN BELAJAR".
+class LastLearningActivity {
+  final LearningActivityType type;
+  final int? id;
+  final String title;
+  final String subject;
+  final String? guru;
+  final String? deskripsi;
+  final String? urlYoutube;
+  final String? fileMateri;
+  final String? fileUrl;
+  final int subBabIndex;
+  final String? taskType;
+  final String? deadline;
+  final String? timeRemainingTag;
+  final bool isSubmitted;
+  final String? score;
+  final String? footerNote;
+  final DateTime updatedAt;
+
+  const LastLearningActivity({
+    required this.type,
+    this.id,
+    required this.title,
+    required this.subject,
+    this.guru,
+    this.deskripsi,
+    this.urlYoutube,
+    this.fileMateri,
+    this.fileUrl,
+    this.subBabIndex = 0,
+    this.taskType,
+    this.deadline,
+    this.timeRemainingTag,
+    this.isSubmitted = false,
+    this.score,
+    this.footerNote,
+    required this.updatedAt,
+  });
+
+  bool get isTugas => type == LearningActivityType.tugas;
+  bool get isMateri => type == LearningActivityType.materi;
+
+  Map<String, dynamic> toJson() => {
+        'type': type.name,
+        'id': id,
+        'title': title,
+        'subject': subject,
+        'guru': guru,
+        'deskripsi': deskripsi,
+        'url_youtube': urlYoutube,
+        'file_materi': fileMateri,
+        'file_url': fileUrl,
+        'sub_bab_index': subBabIndex,
+        'task_type': taskType,
+        'deadline': deadline,
+        'time_remaining_tag': timeRemainingTag,
+        'is_submitted': isSubmitted,
+        'score': score,
+        'footer_note': footerNote,
+        'updated_at': updatedAt.toIso8601String(),
+      };
+
+  factory LastLearningActivity.fromJson(Map<String, dynamic> json) {
+    final rawType = (json['type'] ?? 'materi').toString().toLowerCase().trim();
+    final type = rawType == 'tugas'
+        ? LearningActivityType.tugas
+        : LearningActivityType.materi;
+
+    return LastLearningActivity(
+      type: type,
+      id: json['id'] is int
+          ? json['id'] as int
+          : int.tryParse(json['id']?.toString() ?? ''),
+      title: (json['title'] ??
+              (type == LearningActivityType.tugas
+                  ? 'Tugas Pembelajaran'
+                  : 'Materi Pembelajaran'))
+          .toString(),
+      subject: (json['subject'] ?? 'Mata Pelajaran').toString(),
+      guru: json['guru']?.toString(),
+      deskripsi: json['deskripsi']?.toString(),
+      urlYoutube: json['url_youtube']?.toString(),
+      fileMateri: json['file_materi']?.toString(),
+      fileUrl: json['file_url']?.toString(),
+      subBabIndex: int.tryParse(json['sub_bab_index']?.toString() ?? '0') ?? 0,
+      taskType: json['task_type']?.toString(),
+      deadline: json['deadline']?.toString(),
+      timeRemainingTag: json['time_remaining_tag']?.toString(),
+      isSubmitted: json['is_submitted'] == true ||
+          json['is_submitted'] == 1 ||
+          json['is_submitted']?.toString().toLowerCase() == 'true',
+      score: json['score']?.toString(),
+      footerNote: json['footer_note']?.toString(),
+      updatedAt:
+          DateTime.tryParse(json['updated_at']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+
+  factory LastLearningActivity.fromLastReadMateri(LastReadMateri materi) {
+    return LastLearningActivity(
+      type: LearningActivityType.materi,
+      id: materi.id,
+      title: materi.title,
+      subject: materi.subject,
+      guru: materi.guru,
+      deskripsi: materi.deskripsi,
+      urlYoutube: materi.urlYoutube,
+      fileMateri: materi.fileMateri,
+      fileUrl: materi.fileUrl,
+      subBabIndex: materi.subBabIndex,
+      updatedAt: materi.updatedAt,
+    );
+  }
+}
+
 /// Model sederhana untuk data materi yang terakhir dibaca siswa.
 class LastReadMateri {
   final int? id;
@@ -62,13 +181,16 @@ class MateriPreferencesService {
   static const String _keyLastReadData = 'materi_last_read_json';
   static const String _keyLastReadTitle = 'materi_last_read_title';
   static const String _keyLastReadSubject = 'materi_last_read_subject';
+  static const String _keyLastActivityData = 'learning_last_activity_json';
 
   /// Notifier reaktif agar kartu "LANJUTKAN BELAJAR" di Dashboard langsung
-  /// terupdate otomatis setiap kali siswa membuka materi baru atau menyelesaikan materi.
+  /// terupdate otomatis setiap kali siswa membuka materi/tugas baru atau menyelesaikannya.
   static final ValueNotifier<LastReadMateri?> lastReadNotifier =
       ValueNotifier<LastReadMateri?>(null);
   static final ValueNotifier<bool> lastReadCompletedNotifier =
       ValueNotifier<bool>(false);
+  static final ValueNotifier<LastLearningActivity?> lastActivityNotifier =
+      ValueNotifier<LastLearningActivity?>(null);
 
   /// Membuat key unik materi.
   /// Prioritas menggunakan ID Materi database agar kebal terhadap perubahan nama/judul.
@@ -120,9 +242,46 @@ class MateriPreferencesService {
     await prefs.setString(_keyLastReadTitle, title);
     await prefs.setString(_keyLastReadSubject, subject);
 
+    final activity = LastLearningActivity.fromLastReadMateri(lastRead);
+    await prefs.setString(_keyLastActivityData, jsonEncode(activity.toJson()));
+
     final completed = await isCompleted(id: id, subject: subject, title: title);
     lastReadCompletedNotifier.value = completed;
     lastReadNotifier.value = lastRead;
+    lastActivityNotifier.value = activity;
+  }
+
+  /// Mencatat tugas yang terakhir dikunjungi siswa untuk kartu "LANJUTKAN BELAJAR".
+  static Future<void> saveLastTugas({
+    int? id,
+    required String subject,
+    required String title,
+    String? deskripsi,
+    String? taskType,
+    String? deadline,
+    String? timeRemainingTag,
+    bool isSubmitted = false,
+    String? score,
+    String? footerNote,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final activity = LastLearningActivity(
+      type: LearningActivityType.tugas,
+      id: id,
+      title: title,
+      subject: subject,
+      deskripsi: deskripsi,
+      taskType: taskType,
+      deadline: deadline,
+      timeRemainingTag: timeRemainingTag,
+      isSubmitted: isSubmitted,
+      score: score,
+      footerNote: footerNote,
+      updatedAt: DateTime.now(),
+    );
+    await prefs.setString(_keyLastActivityData, jsonEncode(activity.toJson()));
+    lastReadCompletedNotifier.value = isSubmitted;
+    lastActivityNotifier.value = activity;
   }
 
   static Future<int> getLastSubBab({
@@ -181,6 +340,46 @@ class MateriPreferencesService {
     return resolved;
   }
 
+  /// Mengambil aktivitas belajar terakhir yang dikunjungi siswa (materi atau tugas).
+  static Future<LastLearningActivity?> getLastActivity() async {
+    final prefs = await SharedPreferences.getInstance();
+    LastLearningActivity? resolved;
+
+    final rawActivity = prefs.getString(_keyLastActivityData);
+    if (rawActivity != null && rawActivity.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawActivity);
+        if (decoded is Map<String, dynamic>) {
+          resolved = LastLearningActivity.fromJson(decoded);
+        }
+      } catch (_) {}
+    }
+
+    if (resolved == null) {
+      final fallbackMateri = await getLastRead();
+      if (fallbackMateri != null) {
+        resolved = LastLearningActivity.fromLastReadMateri(fallbackMateri);
+      }
+    }
+
+    if (resolved != null) {
+      if (resolved.isTugas) {
+        lastReadCompletedNotifier.value = resolved.isSubmitted;
+      } else {
+        lastReadCompletedNotifier.value = await isCompleted(
+          id: resolved.id,
+          subject: resolved.subject,
+          title: resolved.title,
+        );
+      }
+    } else {
+      lastReadCompletedNotifier.value = false;
+    }
+
+    lastActivityNotifier.value = resolved;
+    return resolved;
+  }
+
   // =========================================================
   // 2. STATUS SELESAI (isCompleted)
   // =========================================================
@@ -222,12 +421,12 @@ class MateriPreferencesService {
     }
 
     await prefs.setStringList(_keyCompletedList, completedList);
-    final currentLast = lastReadNotifier.value;
-    if (currentLast != null) {
+    final currentActivity = lastActivityNotifier.value;
+    if (currentActivity != null && currentActivity.isMateri) {
       final lastKey = resolveKey(
-        id: currentLast.id,
-        subject: currentLast.subject,
-        title: currentLast.title,
+        id: currentActivity.id,
+        subject: currentActivity.subject,
+        title: currentActivity.title,
       );
       if (lastKey == itemKey || lastKey == oldKey) {
         lastReadCompletedNotifier.value = newState;
