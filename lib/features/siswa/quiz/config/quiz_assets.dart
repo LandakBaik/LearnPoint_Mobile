@@ -152,6 +152,7 @@ class QuizAssets {
   static const String _planet4Dir = 'assets/images/quiz/planets/planet_4_sun';
   static const String planet4 = '$_planet4Dir/planet.png';
   static const String planet4Banner = '$_planet4Dir/banner.png';
+  static const String planet4HandDecor = '$_planet4Dir/hand_decor.png';
 
   // ===========================================================================
   // 4. DAFTAR SCENE PRESETS (`QuizScenePreset`)
@@ -572,7 +573,7 @@ class QuizAssets {
       planetAsset: planet4,
       bannerAsset: planet4Banner,
       menuShardAsset: planet1MenuShard,
-      handDecorAsset: planet1HandDecor,
+      handDecorAsset: planet4HandDecor,
       radialBgColor: Color(0xFF3D1A06),
       scenes: [
         chessRuinsScene, // fallback scene sampai scene khusus Sun ditambahkan

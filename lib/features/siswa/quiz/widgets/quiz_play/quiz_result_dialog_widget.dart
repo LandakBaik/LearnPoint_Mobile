@@ -10,7 +10,7 @@ class QuizResultDialogWidget extends StatelessWidget {
   final int durationSeconds;
   final int? earnedStars;
   final double? finalNilai;
-  final VoidCallback onRetry;
+  final bool isForfeited;
   final VoidCallback onFinish;
 
   const QuizResultDialogWidget({
@@ -22,7 +22,7 @@ class QuizResultDialogWidget extends StatelessWidget {
     this.durationSeconds = 0,
     this.earnedStars,
     this.finalNilai,
-    required this.onRetry,
+    this.isForfeited = false,
     required this.onFinish,
   });
 
@@ -87,7 +87,9 @@ class QuizResultDialogWidget extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'Level $levelNumber Selesai!',
+              isForfeited
+                  ? 'Kuis Diakhiri'
+                  : 'Level $levelNumber Selesai!',
               style: const TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w900,
@@ -96,7 +98,9 @@ class QuizResultDialogWidget extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Kamu menjawab $correctCount dari $totalQuestions soal dengan benar.',
+              isForfeited
+                  ? 'Kamu menjawab $correctCount dari $totalQuestions soal dengan benar. Sisa soal yang belum terjawab dianggap salah.'
+                  : 'Kamu menjawab $correctCount dari $totalQuestions soal dengan benar.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14,
@@ -152,56 +156,30 @@ class QuizResultDialogWidget extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onRetry,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      side: const BorderSide(
-                        color: QuizPlayColors.inkOutline,
-                        width: 2,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Ulangi',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: QuizPlayColors.darkText,
-                      ),
-                    ),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: onFinish,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: QuizPlayColors.terracotta,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  elevation: 0,
+                  side: const BorderSide(
+                    color: QuizPlayColors.inkOutline,
+                    width: 2,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: onFinish,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: QuizPlayColors.terracotta,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      elevation: 0,
-                      side: const BorderSide(
-                        color: QuizPlayColors.inkOutline,
-                        width: 2,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    child: const Text(
-                      'Selesai',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
+                child: const Text(
+                  'Selesai',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-              ],
+              ),
             ),
           ],
         ),

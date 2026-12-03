@@ -32,7 +32,8 @@ class _QuizPerMapelState extends State<QuizPerMapel>
   bool _isMuted = false;
   bool _isReturning = false;
 
-  List<QuizPerMapelM> _themes = quizMapel;
+  List<QuizPerMapelM> _themes = const [];
+  bool _isLoadingThemes = false;
 
   Future<void> _handleBackToQuiz() async {
     if (_isReturning) return;
@@ -62,7 +63,7 @@ class _QuizPerMapelState extends State<QuizPerMapel>
     _bgmPlayer = AudioPlayer();
     _initBgm();
     final preloaded = widget.initialThemes;
-    if (preloaded != null && preloaded.isNotEmpty) {
+    if (preloaded != null) {
       _themes = preloaded;
     } else {
       _loadQuizzesFromApi();
@@ -70,16 +71,24 @@ class _QuizPerMapelState extends State<QuizPerMapel>
   }
 
   Future<void> _loadQuizzesFromApi() async {
+    setState(() {
+      _isLoadingThemes = true;
+    });
     try {
       final quizzes = await QuizApiService.fetchQuizzes(
         mapelId: widget.subject?.id,
       );
-      if (!mounted || quizzes.isEmpty) return;
+      if (!mounted) return;
       setState(() {
         _themes = quizzes;
+        _isLoadingThemes = false;
       });
     } catch (_) {
-      // Tetap gunakan fallback `quizMapel` jika belum ada kuis di server atau offline
+      if (!mounted) return;
+      setState(() {
+        _themes = const [];
+        _isLoadingThemes = false;
+      });
     }
   }
 
@@ -196,6 +205,7 @@ class _QuizPerMapelState extends State<QuizPerMapel>
                       subject: widget.subject,
                       subjectTitle: subjectTitle,
                       themes: _themes,
+                      isLoading: _isLoadingThemes,
                       onThemeTap: (item) async {
                         await _bgmPlayer.pause();
                         if (!context.mounted) return;

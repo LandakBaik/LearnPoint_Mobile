@@ -26,7 +26,8 @@ class QuizLevel extends StatefulWidget {
 }
 
 class _QuizLevelState extends State<QuizLevel> {
-  QuizAdventureMapData _mapData = QuizAdventureMapData.defaultFallback();
+  QuizAdventureMapData? _mapData;
+  bool _isLoading = true;
   String _selectedDifficulty = 'Mudah';
   bool _hasInitializedDifficulty = false;
 
@@ -38,30 +39,55 @@ class _QuizLevelState extends State<QuizLevel> {
 
   Future<void> _loadLevelsFromApi() async {
     final quizId = widget.themeItem?.id;
-    if (quizId == null) return;
+    if (quizId == null) {
+      if (!mounted) return;
+      setState(() {
+        _mapData = null;
+        _isLoading = false;
+      });
+      return;
+    }
+
+    if (_mapData == null && mounted) {
+      setState(() {
+        _isLoading = true;
+      });
+    }
 
     try {
       final apiMapData = await QuizApiService.fetchQuizAdventureMap(quizId);
       if (!mounted) return;
+      final hasAnyQuestion = apiMapData.levelsByDifficulty.values.any(
+        (levels) => levels.any((l) => l.hasQuestions),
+      );
       setState(() {
-        _mapData = apiMapData;
-        if (!_hasInitializedDifficulty ||
-            !_mapData.activeDifficulties.contains(_selectedDifficulty)) {
+        _mapData = hasAnyQuestion ? apiMapData : null;
+        if (hasAnyQuestion &&
+            (!_hasInitializedDifficulty ||
+                !apiMapData.activeDifficulties.contains(_selectedDifficulty))) {
           _selectedDifficulty = apiMapData.currentDifficulty;
           _hasInitializedDifficulty = true;
         }
+        _isLoading = false;
       });
     } catch (_) {
-      // Tetap gunakan fallback `_mapData` jika offline atau gagal memuat
+      // Tidak fallback ke data dummy: biarkan kosong agar tampil "Quiz belum ada"
+      if (!mounted) return;
+      setState(() {
+        _mapData = null;
+        _isLoading = false;
+      });
     }
   }
 
   void _handleSelectDifficulty(String targetDifficulty) {
+    final mapData = _mapData;
+    if (mapData == null) return;
     if (targetDifficulty.toLowerCase() == _selectedDifficulty.toLowerCase()) {
       return;
     }
 
-    final unlocked = _mapData.isDifficultyUnlocked(targetDifficulty);
+    final unlocked = mapData.isDifficultyUnlocked(targetDifficulty);
     if (!unlocked) {
       _showLockedDifficultyModal(targetDifficulty);
       return;
@@ -73,10 +99,12 @@ class _QuizLevelState extends State<QuizLevel> {
   }
 
   void _handleNextDifficultyTap() {
-    final nextDiff = _mapData.nextDifficultyAfter(_selectedDifficulty);
+    final mapData = _mapData;
+    if (mapData == null) return;
+    final nextDiff = mapData.nextDifficultyAfter(_selectedDifficulty);
     if (nextDiff == null) return;
 
-    final unlocked = _mapData.isDifficultyUnlocked(nextDiff);
+    final unlocked = mapData.isDifficultyUnlocked(nextDiff);
     if (!unlocked) {
       _showLockedDifficultyModal(nextDiff);
       return;
@@ -88,7 +116,9 @@ class _QuizLevelState extends State<QuizLevel> {
   }
 
   Future<void> _showLockedDifficultyModal(String targetDifficulty) async {
-    final currentLevels = _mapData.levelsFor(_selectedDifficulty);
+    final mapData = _mapData;
+    if (mapData == null) return;
+    final currentLevels = mapData.levelsFor(_selectedDifficulty);
     final availableLevels = currentLevels
         .where((l) => l.hasQuestions)
         .toList();
@@ -158,10 +188,91 @@ class _QuizLevelState extends State<QuizLevel> {
     final activePreset = _resolvedPreset;
     final quizId = widget.themeItem?.id;
 
-    final currentLevels = _mapData.levelsFor(_selectedDifficulty);
-    final nextDifficulty = _mapData.nextDifficultyAfter(_selectedDifficulty);
+    final mapData = _mapData;
+    if (_isLoading) {
+      return Scaffold(
+        backgroundColor: activePreset.fallbackBgColor,
+        body: const Center(
+          child: CircularProgressIndicator(color: Colors.white),
+        ),
+      );
+    }
+
+    if (mapData == null) {
+      return Scaffold(
+        backgroundColor: activePreset.fallbackBgColor,
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 28),
+              child: Container(
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: const Color(0xCC09131F),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    width: 1.4,
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.quiz_outlined,
+                      size: 52,
+                      color: Colors.white70,
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Quiz belum ada',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Belum ada level atau soal kuis yang tersedia untuk tema ini.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.78),
+                        fontSize: 13.5,
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton.icon(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Kembali'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0F172A),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final currentLevels = mapData.levelsFor(_selectedDifficulty);
+    final nextDifficulty = mapData.nextDifficultyAfter(_selectedDifficulty);
     final isNextUnlocked = nextDifficulty != null &&
-        _mapData.isDifficultyUnlocked(nextDifficulty);
+        mapData.isDifficultyUnlocked(nextDifficulty);
 
     return Scaffold(
       backgroundColor: activePreset.fallbackBgColor,
@@ -172,7 +283,7 @@ class _QuizLevelState extends State<QuizLevel> {
         sceneTheme: activePreset.id,
         levels: currentLevels,
         currentDifficulty: _selectedDifficulty,
-        activeDifficulties: _mapData.activeDifficulties,
+        activeDifficulties: mapData.activeDifficulties,
         nextDifficulty: nextDifficulty,
         isNextDifficultyUnlocked: isNextUnlocked,
         onSelectDifficulty: _handleSelectDifficulty,

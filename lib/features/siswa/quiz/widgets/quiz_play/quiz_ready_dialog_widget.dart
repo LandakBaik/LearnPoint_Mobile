@@ -6,6 +6,7 @@ class QuizReadyDialogWidget extends StatelessWidget {
   final String themeTitle;
   final int levelNumber;
   final int totalQuestions;
+  final int secondsPerQuestion;
   final VoidCallback onCancel;
   final VoidCallback onStart;
 
@@ -14,6 +15,7 @@ class QuizReadyDialogWidget extends StatelessWidget {
     required this.themeTitle,
     required this.levelNumber,
     required this.totalQuestions,
+    this.secondsPerQuestion = 45,
     required this.onCancel,
     required this.onStart,
   });
@@ -80,7 +82,7 @@ class QuizReadyDialogWidget extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Waktu pengerjaan akan dihitung maju selama kamu mengerjakan level ini. Jawab dengan tepat dan kumpulkan poin sebanyak-banyaknya!',
+                'Setiap soal memiliki batas waktu $secondsPerQuestion detik (hitung mundur) dan kuis hanya dapat dimainkan sekali. Jawab dengan tepat sebelum waktu habis!',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13.5,
@@ -116,11 +118,11 @@ class QuizReadyDialogWidget extends StatelessWidget {
                       height: 30,
                       color: QuizPlayColors.inkOutline.withValues(alpha: 0.25),
                     ),
-                    const QuizStatItemWidget(
+                    QuizStatItemWidget(
                       icon: Icons.timer_rounded,
-                      iconColor: Color(0xFFB45309),
-                      label: 'Mode Waktu',
-                      value: 'Stopwatch',
+                      iconColor: const Color(0xFFB45309),
+                      label: 'Waktu / Soal',
+                      value: '$secondsPerQuestion Detik',
                     ),
                   ],
                 ),

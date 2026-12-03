@@ -27,7 +27,7 @@ class _QuizState extends State<Quiz> {
   bool _isLoadingSubjects = true;
   String? _subjectsError;
 
-  // Data Top 3 Leaderboard untuk banner Sky Rift di langit lobby
+  // Data Top 3 Leaderboard untuk bintang mengambang di langit lobby
   List<LeaderboardEntryModel> _topThreeLeaderboard = const [];
   bool _isLoadingLeaderboard = true;
 
@@ -36,6 +36,13 @@ class _QuizState extends State<Quiz> {
     super.initState();
     _loadSubjectsFromApi();
     _loadTopThreeLeaderboard();
+  }
+
+  Future<void> _handleRefresh() async {
+    await Future.wait<void>([
+      _loadSubjectsFromApi(showLoading: false),
+      _loadTopThreeLeaderboard(),
+    ]);
   }
 
   Future<void> _loadTopThreeLeaderboard() async {
@@ -54,23 +61,28 @@ class _QuizState extends State<Quiz> {
     }
   }
 
-  Future<void> _loadSubjectsFromApi() async {
-    setState(() {
-      _isLoadingSubjects = true;
-      _subjectsError = null;
-    });
+  Future<void> _loadSubjectsFromApi({bool showLoading = true}) async {
+    if (showLoading) {
+      setState(() {
+        _isLoadingSubjects = true;
+        _subjectsError = null;
+      });
+    }
     try {
       final apiSubjects = await MateriService.fetchDaftarMapelSiswa();
       if (!mounted) return;
       setState(() {
         _subjects = apiSubjects;
+        _subjectsError = null;
         _isLoadingSubjects = false;
       });
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _subjectsError =
-            'Gagal memuat daftar mata pelajaran.\nPeriksa koneksi internet kamu.';
+        if (_subjects.isEmpty) {
+          _subjectsError =
+              'Gagal memuat daftar mata pelajaran.\nPeriksa koneksi internet kamu.';
+        }
         _isLoadingSubjects = false;
       });
     }
@@ -122,22 +134,31 @@ class _QuizState extends State<Quiz> {
                 ),
 
                 Expanded(
-                  child: NestedScrollView(
-                    headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                      SliverToBoxAdapter(
-                        child: QuizTopDecorationWidget(
-                          topThreeLeaderboard: _topThreeLeaderboard,
-                          isLoadingLeaderboard: _isLoadingLeaderboard,
+                  child: RefreshIndicator(
+                    onRefresh: _handleRefresh,
+                    color: const Color(0xFF38BDF8),
+                    backgroundColor: const Color(0xFF151C42),
+                    notificationPredicate: (notification) =>
+                        notification.depth <= 1 &&
+                        notification.metrics.axis == Axis.vertical,
+                    child: NestedScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                        SliverToBoxAdapter(
+                          child: QuizTopDecorationWidget(
+                            topThreeLeaderboard: _topThreeLeaderboard,
+                            isLoadingLeaderboard: _isLoadingLeaderboard,
+                          ),
                         ),
+                      ],
+                      // Daftar mata pelajaran / kuis
+                      body: QuizSubjectListSectionWidget(
+                        subjects: _subjects,
+                        isLoading: _isLoadingSubjects,
+                        errorMessage: _subjectsError,
+                        onRetry: _loadSubjectsFromApi,
+                        onSubjectTap: _handleSubjectTap,
                       ),
-                    ],
-                    // Daftar mata pelajaran / kuis
-                    body: QuizSubjectListSectionWidget(
-                      subjects: _subjects,
-                      isLoading: _isLoadingSubjects,
-                      errorMessage: _subjectsError,
-                      onRetry: _loadSubjectsFromApi,
-                      onSubjectTap: _handleSubjectTap,
                     ),
                   ),
                 ),
