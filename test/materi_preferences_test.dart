@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/data/materi_preferences_service.dart';
+import 'package:learnpoint_mobile/features/siswa/materi/screens/detail_materi_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -201,6 +203,58 @@ void main() {
       );
 
       expect(isBookmarked, isTrue);
+    });
+  });
+
+  group('[Widget Test] DetailMateriPage - Feedback Tombol Selesai Dipelajari', () {
+    testWidgets('Menampilkan badge, perubahan tombol, snackbar otomatis hilang, dan status tetap tersimpan saat dibuka ulang', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: DetailMateriPage(
+            subject: 'Matematika',
+            title: 'Persamaan Linear',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tandai Selesai Dipelajari'), findsOneWidget);
+      expect(find.text('SELESAI DIPELAJARI'), findsNothing);
+
+      final buttonFinder = find.text('Tandai Selesai Dipelajari');
+      await tester.ensureVisible(buttonFinder);
+      await tester.tap(buttonFinder);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Materi Selesai Dipelajari'), findsOneWidget);
+      expect(
+        find.text('Progres tersimpan • Ketuk tombol lagi untuk membatalkan'),
+        findsOneWidget,
+      );
+      expect(find.text('SELESAI DIPELAJARI'), findsOneWidget);
+      expect(find.text('Materi ditandai selesai dipelajari!'), findsOneWidget);
+
+      // Pastikan alert snackbar otomatis hilang setelah durasinya selesai
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.text('Materi ditandai selesai dipelajari!'), findsNothing);
+
+      // Simulasikan keluar lalu masuk lagi ke DetailMateriPage
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.pump();
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: DetailMateriPage(
+            subject: 'Matematika',
+            title: 'Persamaan Linear',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Materi Selesai Dipelajari'), findsOneWidget);
+      expect(find.text('SELESAI DIPELAJARI'), findsOneWidget);
     });
   });
 }
