@@ -5,7 +5,6 @@ import 'package:learnpoint_mobile/features/siswa/quiz/config/quiz_assets.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/models/quiz_per_mapel_model.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/screens/quiz_level_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_planet_center_widget.dart';
-import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_planet_wavy_rings_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_radial_menu_items_layer_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_radial_pagination_controls_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_sword_stab_light_overlay_widget.dart';
@@ -14,6 +13,7 @@ class QuizThemeListSectionWidget extends StatefulWidget {
   final MateriModel? subject;
   final String subjectTitle;
   final List<QuizPerMapelM> themes;
+  final bool isLoading;
   final ValueChanged<QuizPerMapelM>? onThemeTap;
 
   const QuizThemeListSectionWidget({
@@ -21,6 +21,7 @@ class QuizThemeListSectionWidget extends StatefulWidget {
     this.subject,
     required this.subjectTitle,
     required this.themes,
+    this.isLoading = false,
     this.onThemeTap,
   });
 
@@ -152,6 +153,8 @@ class _QuizThemeListSectionWidgetState extends State<QuizThemeListSectionWidget>
 
     final planetColor =
         widget.subject?.iconColor ?? const Color(0xFF2DD4BF);
+    final planetGroup =
+        widget.subject?.planetGroup ?? QuizAssets.planetGroupAt(0);
     final heroTag =
         'quiz_planet_${widget.subject?.materi ?? widget.subjectTitle}';
 
@@ -176,71 +179,97 @@ class _QuizThemeListSectionWidgetState extends State<QuizThemeListSectionWidget>
           builder: (context, _) {
             final stabProgress = _stabTransitionController.value;
 
-            // Faktor meredupkan planet & elemen sekitar saat pedang sudah menancap (0.42 -> 1.0)
-            final dimFactor = stabProgress <= 0.42
-                ? 0.0
-                : ((stabProgress - 0.42) / 0.58).clamp(0.0, 1.0);
-            final contentOpacity = (1.0 - dimFactor * 0.85).clamp(0.0, 1.0);
-
             return Stack(
               clipBehavior: Clip.none,
               children: [
-                // 1. Layer 6 Pilihan Menu di Sekeliling Planet
+                // 1. Layer Pilihan Menu di Sekeliling Planet
+                //    Tidak menurunkan opacity planet secara terpisah agar bilah pedang di belakang
+                //    planet tidak pernah terlihat tembus; peredupan layar ditangani mulus oleh
+                //    `QuizSwordStabLightOverlayWidget` di atas keduanya.
                 Positioned.fill(
-                  child: Opacity(
-                    opacity: contentOpacity,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      child: QuizRadialMenuItemsLayerWidget(
-                        key: ValueKey<int>(_currentPage),
-                        currentItems: _currentPageItems,
-                        center: center,
-                        planetRadius: planetRadius,
-                        shardGap: shardGap,
-                        shardWidth: shardWidth,
-                        shardHeight: shardHeight,
-                        stabbingSlotIndex: _stabbingSlotIndex,
-                        stabProgress: stabProgress,
-                        onSlotTap: _handleSlotTap,
-                      ),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 280),
+                    child: QuizRadialMenuItemsLayerWidget(
+                      key: ValueKey<int>(_currentPage),
+                      currentItems: _currentPageItems,
+                      menuShardAsset: planetGroup.menuShardAsset,
+                      center: center,
+                      planetRadius: planetRadius,
+                      shardGap: shardGap,
+                      shardWidth: shardWidth,
+                      shardHeight: shardHeight,
+                      stabbingSlotIndex: _stabbingSlotIndex,
+                      stabProgress: stabProgress,
+                      onSlotTap: _handleSlotTap,
                     ),
                   ),
                 ),
 
-                // 2. Animasi 2 Garis Melingkar Bergelombang di Belakang Planet
-                Positioned(
-                  left: center.dx - (planetSize * 1.35) / 2,
-                  top: center.dy - (planetSize * 1.35) / 2,
-                  child: IgnorePointer(
-                    child: Opacity(
-                      opacity: contentOpacity,
-                      child: QuizPlanetWavyRingsWidget(
-                        planetSize: planetSize,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 3. Lingkaran Tengah (Planet Mapel dari halaman Quiz)
+                // 2. Lingkaran Tengah (Planet Mapel dari halaman Quiz)
                 Positioned(
                   left: center.dx - planetRadius,
                   top: center.dy - planetRadius,
                   width: planetSize,
                   height: planetSize,
                   child: IgnorePointer(
-                    child: Opacity(
-                      opacity: contentOpacity,
-                      child: Hero(
-                        tag: heroTag,
-                        child: QuizPlanetCenterWidget(
-                          title: formattedSubject,
-                          baseColor: planetColor,
-                          imageAsset: widget.subject?.planetImageAsset,
-                        ),
+                    child: Hero(
+                      tag: heroTag,
+                      child: QuizPlanetCenterWidget(
+                        title: formattedSubject,
+                        baseColor: planetColor,
+                        imageAsset: widget.subject?.planetImageAsset,
                       ),
                     ),
                   ),
                 ),
+
+                // 3. Pesan kosong jika belum ada quiz untuk mapel ini
+                if (!widget.isLoading && widget.themes.isEmpty)
+                  Positioned(
+                    left: 24,
+                    right: 24,
+                    top: (center.dy - planetRadius - 82).clamp(16.0, 220.0),
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC09131F),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.22),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text(
+                              'Quiz belum ada',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Belum ada kuis yang tersedia untuk mata pelajaran ini.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.78),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
 
                 // 4. Tombol Previous & Next di Bagian Bawah
                 if (_totalPages > 1)

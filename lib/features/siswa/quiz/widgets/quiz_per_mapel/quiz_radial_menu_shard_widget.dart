@@ -9,6 +9,7 @@ import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/qui
 /// oleh `QuizRadialMenuItemsLayerWidget` agar bilah pedang tampil bersih dan teks tidak pernah bocor.
 class QuizRadialMenuShardWidget extends StatelessWidget {
   final QuizPerMapelM item;
+  final String? menuImageAssetOverride;
   final int variantIndex;
   final bool isTextFlipped;
   final VoidCallback? onTap;
@@ -16,6 +17,7 @@ class QuizRadialMenuShardWidget extends StatelessWidget {
   const QuizRadialMenuShardWidget({
     super.key,
     required this.item,
+    this.menuImageAssetOverride,
     required this.variantIndex,
     this.isTextFlipped = false,
     this.onTap,
@@ -23,13 +25,16 @@ class QuizRadialMenuShardWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final effectiveMenuImageAsset =
+        menuImageAssetOverride ?? item.menuImageAsset;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: CustomPaint(
-          painter: item.menuImageAsset == null
+          painter: effectiveMenuImageAsset == null
               ? QuizShardPlaceholderPainter(
                   variantIndex: variantIndex,
                   baseColor: const Color(0xFF0D9488),
@@ -38,7 +43,7 @@ class QuizRadialMenuShardWidget extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              if (item.menuImageAsset != null)
+              if (effectiveMenuImageAsset != null)
                 Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -51,7 +56,7 @@ class QuizRadialMenuShardWidget extends StatelessWidget {
                       ],
                     ),
                     child: Image.asset(
-                      item.menuImageAsset!,
+                      effectiveMenuImageAsset,
                       fit: BoxFit.contain,
                     ),
                   ),

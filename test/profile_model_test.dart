@@ -19,6 +19,8 @@ void main() {
           'nama_siswa': 'Siti Aminah',
           'nis': '2026001',
           'angkatan': 2026,
+          'tahun_ajaran': '2026/2027',
+          'semester': 'Ganjil',
           'alamat': 'Jl. Mastrip No. 12, Jember',
           'tanggal_lahir': '2012-08-17',
           'jenis_kelamin': 'P',
@@ -61,9 +63,11 @@ void main() {
       expect(profile.address, 'Jl. Mastrip No. 12, Jember');
       expect(profile.parentName, 'Ahmad Fauzi');
       expect(profile.parentPhone, '081234567890');
+      expect(profile.angkatan, '2026');
       expect(profile.academicYear, '2026/2027');
+      expect(profile.semester, 'Ganjil');
+      expect(profile.activeAcademicYearLabel, '2026/2027 • Ganjil');
       expect(profile.isSiswa, isTrue);
-      expect(profile.isGuru, isFalse);
       expect(profile.isActive, isTrue);
       expect(profile.emailGoogle, 'siti.aminah@gmail.com');
       expect(profile.hasVerifiedGoogleEmail, isTrue);
@@ -104,51 +108,6 @@ void main() {
       expect(profile.gender, 'Laki-laki');
     });
 
-    test('parses GET /api/profile response for guru correctly', () {
-      final apiData = {
-        'user': {
-          'id': 2,
-          'name': 'Dewi Lestari',
-          'username': 'dewi_lestari',
-          'email': 'dewi@guru.learnpoint.sch.id',
-          'role': 'guru',
-          'status': 'aktif',
-        },
-        'detail': {
-          'id': 1,
-          'nama': 'Dewi Lestari',
-          'nuptk': '198701012015012001',
-          'nomor_telepon': '085211223344',
-          'jenis_kelamin': 'Perempuan',
-          'status': 'aktif',
-          'kelas': {
-            'id': 1,
-            'nama_kelas': 'VII-A',
-          },
-          'guru_mapels': [
-            {
-              'id': 1,
-              'mapel': {'id': 1, 'nama_mapel': 'Matematika'},
-            },
-            {
-              'id': 2,
-              'mapel': {'id': 2, 'nama_mapel': 'IPA'},
-            },
-          ],
-        },
-      };
-
-      final profile = StudentProfileModel.fromProfileApi(apiData);
-      expect(profile.name, 'Dewi Lestari');
-      expect(profile.isGuru, isTrue);
-      expect(profile.nisn, '198701012015012001');
-      expect(profile.parentPhone, '085211223344');
-      expect(profile.gender, 'Perempuan');
-      expect(profile.waliKelas, 'VII-A');
-      expect(profile.gradeClass, 'Wali Kelas VII-A');
-      expect(profile.mapelDiampu, ['Matematika', 'IPA']);
-    });
-
     test('converts UserModel fallback without dummy values', () {
       final user = UserModel(
         id: 1,
@@ -160,6 +119,8 @@ void main() {
           id: 9,
           nis: '998877',
           namaSiswa: 'Andi Wijaya',
+          angkatan: '2024',
+          agama: 'Islam',
           alamat: 'Jember',
           tanggalLahir: '2011-01-05',
           jenisKelamin: 'L',
@@ -172,6 +133,8 @@ void main() {
       final profile = StudentProfileModel.fromUserModel(user);
       expect(profile.name, 'Andi Wijaya');
       expect(profile.nisn, '998877');
+      expect(profile.angkatan, '2024');
+      expect(profile.agama, 'Islam');
       expect(profile.gradeClass, 'Kelas IX-C');
       expect(profile.dateOfBirth, '5 Januari 2011');
       expect(profile.gender, 'Laki-laki');

@@ -15,6 +15,7 @@ class StudentProfileModel {
   final String parentPhone;
   final String? avatarUrl;
   final String? nisn;
+  final String? angkatan;
   final String? academicYear;
   final String role;
   final String status;
@@ -42,6 +43,7 @@ class StudentProfileModel {
     this.parentPhone = '-',
     this.avatarUrl,
     this.nisn,
+    this.angkatan,
     this.academicYear,
     this.role = 'siswa',
     this.status = 'aktif',
@@ -70,6 +72,7 @@ class StudentProfileModel {
         parentPhone = '-',
         avatarUrl = null,
         nisn = null,
+        angkatan = null,
         academicYear = null,
         role = 'siswa',
         status = 'aktif',
@@ -82,7 +85,6 @@ class StudentProfileModel {
         googleEmailChangeCooldownSeconds = 0,
         googleEmailChangeCooldownLabel = null;
 
-  bool get isGuru => role.toLowerCase() == 'guru';
   bool get isSiswa => role.toLowerCase() == 'siswa';
   bool get isActive => status.toLowerCase() == 'aktif';
   bool get isEmpty => name.trim().isEmpty && username.trim().isEmpty;
@@ -93,6 +95,13 @@ class StudentProfileModel {
       emailGoogleVerifiedAt!.trim().isNotEmpty;
   bool get isGoogleEmailChangeCoolingDown =>
       googleEmailChangeCooldownSeconds > 0;
+  String get activeAcademicYearLabel {
+    final year = academicYear?.trim() ?? '';
+    final sem = semester?.trim() ?? '';
+    if (year.isEmpty) return '-';
+    if (sem.isEmpty) return year;
+    return '$year • $sem';
+  }
 
   StudentProfileModel copyWith({
     String? name,
@@ -109,6 +118,7 @@ class StudentProfileModel {
     String? parentPhone,
     String? avatarUrl,
     String? nisn,
+    String? angkatan,
     String? academicYear,
     String? role,
     String? status,
@@ -136,6 +146,7 @@ class StudentProfileModel {
       parentPhone: parentPhone ?? this.parentPhone,
       avatarUrl: avatarUrl ?? this.avatarUrl,
       nisn: nisn ?? this.nisn,
+      angkatan: angkatan ?? this.angkatan,
       academicYear: academicYear ?? this.academicYear,
       role: role ?? this.role,
       status: status ?? this.status,
@@ -166,14 +177,11 @@ class StudentProfileModel {
         : null;
 
     final role = (userMap['role'] ?? 'siswa').toString();
-    final isGuruRole = role.toLowerCase() == 'guru';
     final isSiswaRole = role.toLowerCase() == 'siswa';
 
     final rawName = isSiswaRole
         ? (detail?['nama_siswa'] ?? userMap['name'] ?? '')
-        : isGuruRole
-            ? (detail?['nama'] ?? userMap['name'] ?? '')
-            : (userMap['name'] ?? '');
+        : (userMap['name'] ?? '');
     final name = rawName.toString().trim();
 
     final username = (userMap['username'] ?? '').toString().trim();
@@ -183,7 +191,7 @@ class StudentProfileModel {
 
     String gradeClass = '-';
     String? waliKelas;
-    List<String> mapelDiampu = [];
+    final List<String> mapelDiampu = [];
 
     if (isSiswaRole && detail != null) {
       Map<String, dynamic>? kelasMap;
@@ -217,56 +225,41 @@ class StudentProfileModel {
           waliKelas = namaGuru;
         }
       }
-    } else if (isGuruRole && detail != null) {
-      if (detail['kelas'] is Map) {
-        final kelasMap = detail['kelas'] as Map;
-        final namaKelas = kelasMap['nama_kelas']?.toString().trim() ?? '';
-        if (namaKelas.isNotEmpty) {
-          waliKelas = namaKelas;
-          gradeClass = 'Wali Kelas $namaKelas';
-        }
-      }
-      if (detail['guru_mapels'] is List) {
-        final list = detail['guru_mapels'] as List;
-        final names = <String>{};
-        for (final gm in list) {
-          if (gm is Map && gm['mapel'] is Map) {
-            final mapelName = gm['mapel']['nama_mapel']?.toString().trim();
-            if (mapelName != null && mapelName.isNotEmpty) {
-              names.add(mapelName);
-            }
-          }
-        }
-        mapelDiampu = names.toList();
-      }
-      if (gradeClass == '-') {
-        gradeClass = mapelDiampu.isNotEmpty
-            ? 'Guru ${mapelDiampu.join(', ')}'
-            : 'Guru Pengajar';
-      }
     } else {
       gradeClass = role.isNotEmpty
           ? '${role[0].toUpperCase()}${role.substring(1)}'
           : '-';
     }
 
+    final academicPeriodMap = detail?['academic_period'] is Map
+        ? Map<String, dynamic>.from(detail!['academic_period'] as Map)
+        : null;
+
     String? academicYear;
-    final rawTahunAjaran =
-        (detail?['tahun_ajaran'] ?? userMap['tahun_ajaran'])?.toString().trim();
+    final rawTahunAjaran = (detail?['tahun_ajaran'] ??
+            academicPeriodMap?['tahun_ajaran'] ??
+            userMap['tahun_ajaran'])
+        ?.toString()
+        .trim();
     if (rawTahunAjaran != null && rawTahunAjaran.isNotEmpty) {
       academicYear = rawTahunAjaran;
-    } else if (detail?['angkatan'] != null) {
-      final angkatanInt = int.tryParse(detail!['angkatan'].toString());
-      if (angkatanInt != null) {
-        academicYear = '$angkatanInt/${angkatanInt + 1}';
-      } else {
-        academicYear = detail['angkatan'].toString();
-      }
     }
 
-    final rawNis = isGuruRole
-        ? (detail?['nuptk'] ?? detail?['nip'])?.toString().trim()
-        : (detail?['nis'] ?? detail?['nisn'])?.toString().trim();
+    String? semester;
+    final rawSemester = (detail?['semester'] ??
+            academicPeriodMap?['semester'] ??
+            userMap['semester'])
+        ?.toString()
+        .trim();
+    if (rawSemester != null && rawSemester.isNotEmpty) {
+      semester = rawSemester;
+    }
+
+    final rawAngkatan = detail?['angkatan']?.toString().trim();
+    final angkatan =
+        (rawAngkatan != null && rawAngkatan.isNotEmpty) ? rawAngkatan : null;
+
+    final rawNis = (detail?['nis'] ?? detail?['nisn'])?.toString().trim();
 
     final rawGender = detail?['jenis_kelamin']?.toString().trim() ?? '';
     final gender = _formatGender(rawGender);
@@ -283,11 +276,8 @@ class StudentProfileModel {
     final rawParentName = rawWaliObj != null
         ? (rawWaliObj['nama'] ?? '').toString().trim()
         : (detail?['wali_murid'] ?? '').toString().trim();
-    final rawPhone = isGuruRole
-        ? (detail?['nomor_telepon'] ?? detail?['nohp'] ?? '').toString().trim()
-        : ((detail?['nohp_wali'] ?? rawWaliObj?['nomor_hp'] ?? '')
-            .toString()
-            .trim());
+    final rawPhone =
+        (detail?['nohp_wali'] ?? rawWaliObj?['nomor_hp'] ?? '').toString().trim();
 
     final rawAgama = detail?['agama']?.toString().trim();
     final rawSchool =
@@ -326,11 +316,13 @@ class StudentProfileModel {
       parentPhone: rawPhone.isNotEmpty ? rawPhone : '-',
       avatarUrl: (rawAvatar != null && rawAvatar.isNotEmpty) ? rawAvatar : null,
       nisn: (rawNis != null && rawNis.isNotEmpty) ? rawNis : null,
+      angkatan: angkatan,
       academicYear: academicYear,
       role: role,
       status: status.isNotEmpty ? status : 'aktif',
       agama: (rawAgama != null && rawAgama.isNotEmpty) ? rawAgama : null,
       waliKelas: waliKelas,
+      semester: semester,
       mapelDiampu: mapelDiampu,
       emailGoogle: (rawEmailGoogle != null && rawEmailGoogle.isNotEmpty)
           ? rawEmailGoogle
@@ -352,16 +344,11 @@ class StudentProfileModel {
   /// Konversi fallback dari [UserModel] (misalnya langsung setelah login).
   factory StudentProfileModel.fromUserModel(UserModel user) {
     final siswa = user.siswa;
-    final guru = user.guru;
     final name = user.isSiswa
         ? (siswa?.namaSiswa?.trim().isNotEmpty == true
             ? siswa!.namaSiswa!.trim()
             : user.name)
-        : user.isGuru
-            ? (guru?.nama?.trim().isNotEmpty == true
-                ? guru!.nama!.trim()
-                : user.name)
-            : user.name;
+        : user.name;
 
     String gradeClass = '-';
     if (user.isSiswa) {
@@ -371,8 +358,6 @@ class StudentProfileModel {
               ? namaKelas
               : 'Kelas $namaKelas')
           : 'Belum Ada Kelas';
-    } else if (user.isGuru) {
-      gradeClass = 'Guru Pengajar';
     } else {
       gradeClass = user.role;
     }
@@ -393,12 +378,16 @@ class StudentProfileModel {
       parentName: (siswa?.waliMurid?.trim().isNotEmpty == true)
           ? siswa!.waliMurid!.trim()
           : '-',
-      parentPhone: user.isGuru
-          ? ((guru?.nohp?.trim().isNotEmpty == true) ? guru!.nohp!.trim() : '-')
-          : ((siswa?.nohpWali?.trim().isNotEmpty == true)
-              ? siswa!.nohpWali!.trim()
-              : '-'),
-      nisn: user.isGuru ? guru?.nuptk : (siswa?.nis ?? siswa?.nisn),
+      parentPhone: (siswa?.nohpWali?.trim().isNotEmpty == true)
+          ? siswa!.nohpWali!.trim()
+          : '-',
+      nisn: siswa?.nis ?? siswa?.nisn,
+      angkatan: (siswa?.angkatan?.trim().isNotEmpty == true)
+          ? siswa!.angkatan!.trim()
+          : null,
+      agama: (siswa?.agama?.trim().isNotEmpty == true)
+          ? siswa!.agama!.trim()
+          : null,
       role: user.role,
       status: user.status,
     );

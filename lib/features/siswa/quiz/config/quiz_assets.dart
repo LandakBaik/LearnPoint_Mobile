@@ -49,6 +49,7 @@ class QuizPlanetAssetGroup {
   final int index;
   final String id;
   final String planetAsset;
+  final String bannerAsset;
   final String menuShardAsset;
   final String handDecorAsset;
   final Color radialBgColor;
@@ -58,6 +59,7 @@ class QuizPlanetAssetGroup {
     required this.index,
     required this.id,
     required this.planetAsset,
+    required this.bannerAsset,
     required this.menuShardAsset,
     required this.handDecorAsset,
     required this.radialBgColor,
@@ -94,6 +96,12 @@ class QuizAssets {
   static const String lobbyFallenStarLight = '$_lobbyDir/fallenstar_light.png';
   static const String lobbyStars1 = '$_lobbyDir/stars1.png';
   static const String lobbyStars2 = '$_lobbyDir/stars2.png';
+  static const String leaderboardRank1Lottie =
+      'assets/lottie/leaderboard_rank_1.json';
+  static const String leaderboardRank2Lottie =
+      'assets/lottie/leaderboard_rank_2.json';
+  static const String leaderboardRank3Lottie =
+      'assets/lottie/leaderboard_rank_3.json';
 
   // ===========================================================================
   // 2. GACHA PARALLAX & UI (`assets/images/quiz/gacha/`)
@@ -120,6 +128,7 @@ class QuizAssets {
   static const String _planet1Dir =
       'assets/images/quiz/planets/planet_1_chess';
   static const String planet1 = '$_planet1Dir/planet.png';
+  static const String planet1Banner = '$_planet1Dir/banner.png';
   static const String planet1MenuShard = '$_planet1Dir/menu_shard.png';
   static const String planet1HandDecor = '$_planet1Dir/hand_decor.png';
   static const String sceneChessTealDir = '$_planet1Dir/scenes/chess_teal';
@@ -128,16 +137,22 @@ class QuizAssets {
 
   static const String _planet2Dir = 'assets/images/quiz/planets/planet_2_void';
   static const String planet2 = '$_planet2Dir/planet.png';
+  static const String planet2Banner = '$_planet2Dir/banner.png';
+  static const String planet2MenuShard = '$_planet2Dir/menu_shard.png';
+  static const String planet2HandDecor = '$_planet2Dir/hand_decor.png';
   static const String sceneVoidRuinDir = '$_planet2Dir/scenes/void_ruin';
 
   static const String _planet3Dir =
       'assets/images/quiz/planets/planet_3_ribbon';
   static const String planet3 = '$_planet3Dir/planet.png';
+  static const String planet3Banner = '$_planet3Dir/banner.png';
   static const String sceneRibbonCastleDir =
       '$_planet3Dir/scenes/ribbon_castle';
 
   static const String _planet4Dir = 'assets/images/quiz/planets/planet_4_sun';
   static const String planet4 = '$_planet4Dir/planet.png';
+  static const String planet4Banner = '$_planet4Dir/banner.png';
+  static const String planet4HandDecor = '$_planet4Dir/hand_decor.png';
 
   // ===========================================================================
   // 4. DAFTAR SCENE PRESETS (`QuizScenePreset`)
@@ -512,6 +527,7 @@ class QuizAssets {
       index: 0,
       id: 'planet_1_chess',
       planetAsset: planet1,
+      bannerAsset: planet1Banner,
       menuShardAsset: planet1MenuShard,
       handDecorAsset: planet1HandDecor,
       radialBgColor: Color(0xFF053A43),
@@ -527,8 +543,9 @@ class QuizAssets {
       index: 1,
       id: 'planet_2_void',
       planetAsset: planet2,
-      menuShardAsset: planet1MenuShard,
-      handDecorAsset: planet1HandDecor,
+      bannerAsset: planet2Banner,
+      menuShardAsset: planet2MenuShard,
+      handDecorAsset: planet2HandDecor,
       radialBgColor: Color(0xFF1A0B2E),
       scenes: [
         voidRuinScene, // quizzes.asset = 0
@@ -540,6 +557,7 @@ class QuizAssets {
       index: 2,
       id: 'planet_3_ribbon',
       planetAsset: planet3,
+      bannerAsset: planet3Banner,
       menuShardAsset: planet1MenuShard,
       handDecorAsset: planet1HandDecor,
       radialBgColor: Color(0xFF331832),
@@ -553,8 +571,9 @@ class QuizAssets {
       index: 3,
       id: 'planet_4_sun',
       planetAsset: planet4,
+      bannerAsset: planet4Banner,
       menuShardAsset: planet1MenuShard,
-      handDecorAsset: planet1HandDecor,
+      handDecorAsset: planet4HandDecor,
       radialBgColor: Color(0xFF3D1A06),
       scenes: [
         chessRuinsScene, // fallback scene sampai scene khusus Sun ditambahkan

@@ -96,15 +96,15 @@ class _QuizPerMapelLoadingScreenState
     }
   }
 
-  Future<List<QuizPerMapelM>?> _fetchThemes() async {
+  Future<List<QuizPerMapelM>> _fetchThemes() async {
     try {
       final quizzes = await QuizApiService.fetchQuizzes(
         mapelId: widget.subject.id,
       ).timeout(_apiTimeout);
-      return quizzes.isEmpty ? null : quizzes;
+      return quizzes;
     } catch (_) {
-      // Gagal/offline -> QuizPerMapel memakai fallback `quizMapel`
-      return null;
+      // Tidak memakai data dummy: kembalikan list kosong agar tampil "Quiz belum ada"
+      return const [];
     }
   }
 

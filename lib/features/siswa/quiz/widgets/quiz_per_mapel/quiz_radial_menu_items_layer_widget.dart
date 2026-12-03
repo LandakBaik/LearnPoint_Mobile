@@ -9,6 +9,7 @@ import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/qui
 /// serta menganimasikan pedang yang dipilih agar menancap ke dalam planet.
 class QuizRadialMenuItemsLayerWidget extends StatelessWidget {
   final List<QuizPerMapelM> currentItems;
+  final String? menuShardAsset;
   final Offset center;
   final double planetRadius;
   final double shardGap;
@@ -51,6 +52,7 @@ class QuizRadialMenuItemsLayerWidget extends StatelessWidget {
   const QuizRadialMenuItemsLayerWidget({
     super.key,
     required this.currentItems,
+    this.menuShardAsset,
     required this.center,
     required this.planetRadius,
     required this.shardGap,
@@ -70,13 +72,28 @@ class QuizRadialMenuItemsLayerWidget extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             // 1. Layer Pedang Miring Mengarah ke Planet
-            for (int i = 0;
-                i < currentItems.length && i < slotAnglesDeg.length;
-                i++)
-              _buildShardAtSlot(
-                slotIndex: i,
-                item: currentItems[i],
+            //    Dipotong dengan masker lingkaran dalam planet (`PathFillType.evenOdd`)
+            //    agar bilah pedang yang menancap TIDAK PERNAH tembus atau muncul di bawah planet.
+            Positioned.fill(
+              child: ClipPath(
+                clipper: _PlanetInnerOcclusionClipper(
+                  center: center,
+                  occlusionRadius: planetRadius * 0.78,
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    for (int i = 0;
+                        i < currentItems.length && i < slotAnglesDeg.length;
+                        i++)
+                      _buildShardAtSlot(
+                        slotIndex: i,
+                        item: currentItems[i],
+                      ),
+                  ],
+                ),
               ),
+            ),
 
             // 2. Layer Plakat Judul Horizontal (Opsi B) di dekat gagang/atas pedang
             for (int i = 0;
@@ -109,9 +126,14 @@ class QuizRadialMenuItemsLayerWidget extends StatelessWidget {
       final lungeT = Curves.easeInCubic.transform(
         ((stabProgress - 0.16) / 0.26).clamp(0.0, 1.0),
       );
-      final startDist = baseDistance + 16.0;
-      // Ujung pedang berhenti tepat setelah menancap ~24% radius permukaan planet
-      final targetDist = baseDistance - (planetRadius * 0.24) - shardGap;
+    final double startDist = baseDistance + 16.0;
+      // Ujung pedang berhenti tepat tertancap di tepi kulit planet (~18% radius)
+      // dan dijamin tidak pernah menembus melewati pusat/sisi bawah planet.
+      final double minSafeCenterDist = (planetRadius * 0.80) + (shardWidth / 2);
+      final double targetDist = math.max(
+        minSafeCenterDist,
+        baseDistance - (planetRadius * 0.20) - shardGap,
+      );
       return startDist + (targetDist - startDist) * lungeT;
     }
   }
@@ -150,6 +172,7 @@ class QuizRadialMenuItemsLayerWidget extends StatelessWidget {
           alignment: Alignment.center,
           child: QuizRadialMenuShardWidget(
             item: item,
+            menuImageAssetOverride: menuShardAsset,
             variantIndex: slotIndex % 3,
             isTextFlipped: isLeftHalf,
             onTap: stabbingSlotIndex == null
@@ -388,4 +411,37 @@ class _PlaquePointerPainter extends CustomPainter {
   bool shouldRepaint(covariant _PlaquePointerPainter oldDelegate) =>
       oldDelegate.fillColor != fillColor ||
       oldDelegate.borderColor != borderColor;
+}
+
+/// Clipper berbentuk lubang lingkaran (`PathFillType.evenOdd`) seukuran bagian dalam planet.
+/// Memastikan bilah pedang yang menancap ke permukaan planet tidak pernah terlihat menembus
+/// atau muncul keluar di bawah/sisi seberang planet.
+class _PlanetInnerOcclusionClipper extends CustomClipper<Path> {
+  final Offset center;
+  final double occlusionRadius;
+
+  const _PlanetInnerOcclusionClipper({
+    required this.center,
+    required this.occlusionRadius,
+  });
+
+  @override
+  Path getClip(Size size) {
+    final outerRect = Rect.fromLTWH(
+      -size.width,
+      -size.height,
+      size.width * 3,
+      size.height * 3,
+    );
+    return Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(outerRect)
+      ..addOval(Rect.fromCircle(center: center, radius: occlusionRadius));
+  }
+
+  @override
+  bool shouldReclip(covariant _PlanetInnerOcclusionClipper oldClipper) {
+    return oldClipper.center != center ||
+        oldClipper.occlusionRadius != occlusionRadius;
+  }
 }

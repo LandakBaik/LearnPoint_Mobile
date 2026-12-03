@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/models/quiz_question_model.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/services/quiz_api_service.dart';
 
-/// Controller yang mengelola seluruh state, stopwatch hitung maju, power-up (maks 1 per soal),
+/// Controller yang mengelola seluruh state, timer hitung mundur sesuai difficulty
+/// (Mudah 45d, Sedang 30d, Sulit 15d), power-up (maks 1 per soal), aturan keluar paksa,
 /// dan komunikasi API untuk sesi permainan kuis (`QuizPlayScreen`).
 class QuizPlaySessionController extends ChangeNotifier {
   final int? quizId;
@@ -15,15 +16,23 @@ class QuizPlaySessionController extends ChangeNotifier {
 
   List<QuizPlayQuestionModel> questions;
 
-  Timer? _elapsedTimer;
+  Timer? _countdownTimer;
   Timer? _autoNextTimer;
   bool _disposed = false;
 
   bool isLoadingApi = false;
+  bool hasLoadedApi = false;
   int currentIndex = 0;
 
-  /// Waktu pengerjaan berjalan maju (detik) dari 00:00 hingga level selesai.
+  /// Total waktu pengerjaan berjalan maju (detik) untuk pelaporan durasi ke server.
   int elapsedSeconds = 0;
+
+  /// Batas waktu hitung mundur per soal berdasarkan difficulty (`arc`):
+  /// Mudah = 45 detik, Sedang = 30 detik, Sulit = 15 detik.
+  late final int questionTimeLimitSeconds;
+
+  /// Sisa detik hitung mundur pada soal yang sedang aktif.
+  late int questionRemainingSeconds;
 
   /// Sisa waktu jadwal kuis dari server (`quiz.remaining_seconds`), jika kuis memiliki `waktu_selesai`.
   int? remainingDeadlineSeconds;
@@ -37,7 +46,12 @@ class QuizPlaySessionController extends ChangeNotifier {
   int? selectedOptionIndex;
   bool isAnswerLocked = false;
   bool isQuizStarted = false;
+  bool isQuizFinished = false;
+  bool isForfeited = false;
   bool isVerifyingSecondChance = false;
+
+  /// Jumlah soal yang sudah sempat dijawab (atau habis waktu) pada sesi ini.
+  int answeredQuestionCount = 0;
 
   final Map<String, String> submittedAnswers = {};
 
@@ -63,6 +77,21 @@ class QuizPlaySessionController extends ChangeNotifier {
   final VoidCallback? onQuizFinished;
   final void Function(String message, {Color? bgColor})? onShowSnackBar;
 
+  /// Menentukan batas waktu hitung mundur (detik) per soal sesuai difficulty:
+  /// - Mudah: 45 detik
+  /// - Sedang: 30 detik
+  /// - Sulit: 15 detik
+  static int countdownSecondsForDifficulty(String? difficulty) {
+    final normalized = (difficulty ?? '').trim().toLowerCase();
+    if (normalized.contains('sulit') || normalized.contains('hard')) {
+      return 15;
+    }
+    if (normalized.contains('sedang') || normalized.contains('medium')) {
+      return 30;
+    }
+    return 45;
+  }
+
   QuizPlaySessionController({
     required this.quizId,
     required this.arc,
@@ -73,10 +102,30 @@ class QuizPlaySessionController extends ChangeNotifier {
     this.onQuizFinished,
     this.onShowSnackBar,
   }) : questions = (customQuestions != null && customQuestions.isNotEmpty)
-            ? customQuestions
-            : defaultQuizPlayQuestions;
+            ? List<QuizPlayQuestionModel>.from(customQuestions)
+            : const [] {
+    questionTimeLimitSeconds = countdownSecondsForDifficulty(arc);
+    questionRemainingSeconds = questionTimeLimitSeconds;
+    if (customQuestions != null && customQuestions.isNotEmpty) {
+      hasLoadedApi = true;
+    }
+  }
+
+  bool get hasQuestions => questions.isNotEmpty;
+
+  QuizPlayQuestionModel? get currentQuestionOrNull =>
+      (questions.isNotEmpty && currentIndex < questions.length)
+          ? questions[currentIndex]
+          : null;
 
   QuizPlayQuestionModel get currentQuestion => questions[currentIndex];
+
+  /// Jumlah soal tersisa yang belum dijawab oleh siswa.
+  int get unansweredCount =>
+      (questions.length - answeredQuestionCount).clamp(0, questions.length);
+
+  /// Bernilai `true` selama kuis sudah dimulai dan belum selesai (untuk pencegahan keluar).
+  bool get isInProgress => isQuizStarted && !isQuizFinished && hasQuestions;
 
   int get totalPowersRemaining =>
       power5050Remaining +
@@ -100,7 +149,17 @@ class QuizPlaySessionController extends ChangeNotifier {
   }
 
   Future<void> loadQuizData({required bool hasCustomQuestions}) async {
-    if (quizId == null || hasCustomQuestions) return;
+    if (hasCustomQuestions) {
+      hasLoadedApi = true;
+      _safeNotify();
+      return;
+    }
+    if (quizId == null) {
+      questions = const [];
+      hasLoadedApi = true;
+      _safeNotify();
+      return;
+    }
 
     isLoadingApi = true;
     _safeNotify();
@@ -128,7 +187,7 @@ class QuizPlaySessionController extends ChangeNotifier {
         Map<int, Map<String, dynamic>> questionStates,
       })?;
 
-      if (!_disposed && fetchedQuestions.isNotEmpty) {
+      if (!_disposed) {
         questions = fetchedQuestions;
         remainingDeadlineSeconds = fetchedData.remainingSeconds;
         for (final q in fetchedQuestions) {
@@ -143,14 +202,23 @@ class QuizPlaySessionController extends ChangeNotifier {
           _syncPowersFromApi(powersData.powers);
           _questionStates = powersData.questionStates;
         }
-        applyQuestionStateForCurrentQuestion();
+        if (questions.isNotEmpty) {
+          applyQuestionStateForCurrentQuestion();
+        }
       }
     } on QuizApiException catch (e) {
+      if (!_disposed) {
+        questions = const [];
+      }
       onShowSnackBar?.call(e.message);
     } catch (_) {
-      // Fallback ke defaultQuizPlayQuestions jika gagal memuat
+      // Tidak fallback ke data dummy: biarkan kosong agar tampil status "Quiz belum ada"
+      if (!_disposed) {
+        questions = const [];
+      }
     } finally {
       isLoadingApi = false;
+      hasLoadedApi = true;
       _safeNotify();
     }
   }
@@ -171,22 +239,42 @@ class QuizPlaySessionController extends ChangeNotifier {
   }
 
   void startQuiz() {
+    if (questions.isEmpty) return;
     isQuizStarted = true;
+    isQuizFinished = false;
+    isForfeited = false;
     elapsedSeconds = 0;
+    questionRemainingSeconds = questionTimeLimitSeconds;
     _safeNotify();
-    _resumeElapsedTimer();
+    _resumeCountdownTimer();
   }
 
-  void _resumeElapsedTimer() {
-    _elapsedTimer?.cancel();
-    _elapsedTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (_disposed || !isQuizStarted) return;
+  /// Menjeda timer hitung mundur sementara (mis. saat dialog peringatan keluar terbuka).
+  void pauseForDialog() {
+    _pauseCountdownTimer();
+  }
+
+  /// Melanjutkan kembali timer hitung mundur setelah siswa memilih kembali ke kuis.
+  void resumeAfterDialog() {
+    if (isInProgress && !isAnswerLocked && !isVerifyingSecondChance) {
+      _resumeCountdownTimer();
+    }
+  }
+
+  void _resumeCountdownTimer() {
+    _countdownTimer?.cancel();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_disposed || !isQuizStarted || isQuizFinished || isAnswerLocked) {
+        return;
+      }
       elapsedSeconds++;
+
       if (remainingDeadlineSeconds != null) {
         remainingDeadlineSeconds =
             (remainingDeadlineSeconds! - 1).clamp(0, 9999999);
         if (remainingDeadlineSeconds == 0) {
-          _pauseElapsedTimer();
+          _pauseCountdownTimer();
+          isQuizFinished = true;
           _safeNotify();
           onShowSnackBar?.call(
             'Waktu pengerjaan kuis telah berakhir! Jawabanmu dikumpulkan otomatis.',
@@ -196,23 +284,58 @@ class QuizPlaySessionController extends ChangeNotifier {
           return;
         }
       }
+
+      if (questionRemainingSeconds > 0) {
+        questionRemainingSeconds--;
+      }
+
+      if (questionRemainingSeconds <= 0) {
+        _handleQuestionTimeUp();
+        return;
+      }
+
       _safeNotify();
     });
   }
 
-  void _pauseElapsedTimer() {
-    _elapsedTimer?.cancel();
+  void _pauseCountdownTimer() {
+    _countdownTimer?.cancel();
+  }
+
+  /// Dipanggil saat waktu hitung mundur satu soal mencapai 00:00.
+  /// Soal tersebut dianggap salah (tidak terjawab) lalu otomatis lanjut ke soal berikutnya.
+  void _handleQuestionTimeUp() {
+    _pauseCountdownTimer();
+    if (!isQuizStarted || isQuizFinished || isAnswerLocked) return;
+
+    final currentQ = currentQuestion;
+    if (currentQ.id != null) {
+      submittedAnswers.putIfAbsent(currentQ.id.toString(), () => '-');
+    }
+
+    selectedOptionIndex = null;
+    isAnswerLocked = true;
+    isSecondChanceArmed = false;
+    answeredQuestionCount++;
+    _safeNotify();
+
+    onShowSnackBar?.call(
+      'Waktu habis! Soal ini dianggap salah.',
+      bgColor: const Color(0xFFB91C1C),
+    );
+    _scheduleNextQuestion();
   }
 
   Future<void> selectOption(int optionIndex) async {
     if (!isQuizStarted ||
+        isQuizFinished ||
         isAnswerLocked ||
         isVerifyingSecondChance ||
         eliminatedOptions.contains(optionIndex)) {
       return;
     }
 
-    _pauseElapsedTimer();
+    _pauseCountdownTimer();
     final currentQ = currentQuestion;
     final selectedKey = currentQ.keyAt(optionIndex);
 
@@ -233,7 +356,7 @@ class QuizPlaySessionController extends ChangeNotifier {
           if (verifyResult.triggered && !verifyResult.isCorrect) {
             eliminatedOptions = {...eliminatedOptions, optionIndex};
             _safeNotify();
-            _resumeElapsedTimer();
+            _resumeCountdownTimer();
             onShowSnackBar?.call(
               verifyResult.message.isNotEmpty
                   ? verifyResult.message
@@ -257,7 +380,7 @@ class QuizPlaySessionController extends ChangeNotifier {
         if (currentQ.correctIndex >= 0 && optionIndex != currentQ.correctIndex) {
           eliminatedOptions = {...eliminatedOptions, optionIndex};
           _safeNotify();
-          _resumeElapsedTimer();
+          _resumeCountdownTimer();
           onShowSnackBar?.call(
             'Pilihan ${selectedKey.toUpperCase()} kurang tepat! Perisai Second Chance menahan kesalahanmu—silakan pilih jawaban lain!',
             bgColor: const Color(0xFF0F766E),
@@ -285,6 +408,7 @@ class QuizPlaySessionController extends ChangeNotifier {
 
     selectedOptionIndex = optionIndex;
     isAnswerLocked = true;
+    answeredQuestionCount++;
     if (isLocalCorrect) {
       final earned = (isDoublePointsActive || isDoubleKnifeActive)
           ? currentQ.rewardGems * 2
@@ -300,7 +424,7 @@ class QuizPlaySessionController extends ChangeNotifier {
   void _scheduleNextQuestion() {
     _autoNextTimer?.cancel();
     _autoNextTimer = Timer(const Duration(milliseconds: 1350), () {
-      if (_disposed) return;
+      if (_disposed || isQuizFinished) return;
       if (currentIndex < questions.length - 1) {
         currentIndex++;
         selectedOptionIndex = null;
@@ -313,20 +437,57 @@ class QuizPlaySessionController extends ChangeNotifier {
         isSecondChanceUsedOnQuestion = false;
         isSecondChanceArmed = false;
         currentHintText = null;
+        questionRemainingSeconds = questionTimeLimitSeconds;
         _safeNotify();
         applyQuestionStateForCurrentQuestion();
-        _resumeElapsedTimer();
+        _resumeCountdownTimer();
       } else {
-        _pauseElapsedTimer();
+        _pauseCountdownTimer();
+        isQuizFinished = true;
+        _safeNotify();
         onQuizFinished?.call();
       }
     });
   }
 
-  Future<void> submitFinalAnswers() async {
-    _pauseElapsedTimer();
+  /// Mengakhiri kuis secara paksa ketika siswa memilih keluar sebelum selesai.
+  /// Seluruh soal yang belum terjawab ditandai salah (`'-'`), skor langsung dihitung
+  /// dari jumlah soal yang sudah dijawab benar, dan dikumpulkan ke server.
+  Future<void> forfeitAndSubmitQuiz() async {
+    _pauseCountdownTimer();
+    _autoNextTimer?.cancel();
+    isAnswerLocked = true;
+    isForfeited = true;
+    isQuizFinished = true;
+
+    for (final q in questions) {
+      if (q.id != null) {
+        submittedAnswers.putIfAbsent(q.id.toString(), () => '-');
+      }
+    }
+
+    _safeNotify();
+    await submitFinalAnswers(forceSubmitEvenIfEmpty: true);
+  }
+
+  Future<void> submitFinalAnswers({bool forceSubmitEvenIfEmpty = false}) async {
+    _pauseCountdownTimer();
+    _autoNextTimer?.cancel();
+    isQuizFinished = true;
     submittedDurationSeconds = elapsedSeconds;
-    if (quizId == null || submittedAnswers.isEmpty) return;
+
+    // Pastikan soal yang belum terjawab ditandai '-' agar server menganggapnya salah
+    for (final q in questions) {
+      if (q.id != null) {
+        submittedAnswers.putIfAbsent(q.id.toString(), () => '-');
+      }
+    }
+
+    if (quizId == null ||
+        (!forceSubmitEvenIfEmpty && submittedAnswers.isEmpty)) {
+      _safeNotify();
+      return;
+    }
 
     try {
       final submitResult = await QuizApiService.submitQuizLevel(
@@ -350,29 +511,6 @@ class QuizPlaySessionController extends ChangeNotifier {
     } on QuizApiException catch (e) {
       onShowSnackBar?.call(e.message);
     } catch (_) {}
-  }
-
-  void resetForLocalRetry() {
-    currentIndex = 0;
-    selectedOptionIndex = null;
-    isAnswerLocked = false;
-    isVerifyingSecondChance = false;
-    correctCount = 0;
-    gemsScore = 0;
-    elapsedSeconds = 0;
-    submittedStars = null;
-    submittedNilai = null;
-    submittedDurationSeconds = null;
-    eliminatedOptions = {};
-    isDoublePointsActive = false;
-    isDoubleKnifeActive = false;
-    isPiratesCompassUsedOnQuestion = false;
-    isSecondChanceUsedOnQuestion = false;
-    isSecondChanceArmed = false;
-    currentHintText = null;
-    _questionsWithPowerUsed.clear();
-    _safeNotify();
-    _resumeElapsedTimer();
   }
 
   void applyQuestionStateForCurrentQuestion() {
@@ -684,7 +822,7 @@ class QuizPlaySessionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    _elapsedTimer?.cancel();
+    _countdownTimer?.cancel();
     _autoNextTimer?.cancel();
     super.dispose();
   }

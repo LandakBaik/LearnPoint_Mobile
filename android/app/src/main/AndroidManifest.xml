@@ -6,7 +6,7 @@
         android:maxSdkVersion="28"/>
     <application
         android:usesCleartextTraffic="true"
-        android:label="learnpoint_mobile"
+        android:label="LearnPoint"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

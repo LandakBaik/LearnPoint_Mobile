@@ -50,42 +50,50 @@ class QuizSubjectListSectionWidget extends StatelessWidget {
   Widget _buildMessage({
     required IconData icon,
     required String message,
+    required double minHeight,
     bool showRetry = false,
   }) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 56, color: Colors.black38),
-            const SizedBox(height: 12),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.black54, fontSize: 14),
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: minHeight),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 56, color: Colors.black38),
+                const SizedBox(height: 12),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.black54, fontSize: 14),
+                ),
+                if (showRetry && onRetry != null) ...[
+                  const SizedBox(height: 16),
+                  OutlinedButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Coba Lagi'),
+                  ),
+                ],
+              ],
             ),
-            if (showRetry && onRetry != null) ...[
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Coba Lagi'),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildContent(double cardHorizontalMargin) {
+  Widget _buildContent(double cardHorizontalMargin, double minHeight) {
     if (isLoading) return _buildLoading();
 
     if (errorMessage != null) {
       return _buildMessage(
         icon: Icons.cloud_off_rounded,
         message: errorMessage!,
+        minHeight: minHeight,
         showRetry: true,
       );
     }
@@ -94,11 +102,13 @@ class QuizSubjectListSectionWidget extends StatelessWidget {
       return _buildMessage(
         icon: Icons.menu_book_rounded,
         message: 'Belum ada mata pelajaran.',
+        minHeight: minHeight,
         showRetry: true,
       );
     }
 
     return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       itemCount: subjects.length,
       padding: const EdgeInsets.symmetric(vertical: 8),
       itemBuilder: (context, index) {
@@ -140,7 +150,7 @@ class QuizSubjectListSectionWidget extends StatelessWidget {
                 ? 12.0
                 : 20.0;
 
-            return _buildContent(cardHorizontalMargin);
+            return _buildContent(cardHorizontalMargin, constraints.maxHeight);
           },
         ),
       ),
