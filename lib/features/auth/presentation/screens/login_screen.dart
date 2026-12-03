@@ -12,6 +12,7 @@ import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provi
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
 import 'package:learnpoint_mobile/features/wali_murid/screens/wali_murid_main_shell.dart';
 import 'package:learnpoint_mobile/core/widgets/inverted_top_curve_clipper.dart';
+import 'package:learnpoint_mobile/core/widgets/learnpoint_logo.dart';
 
 class Login extends StatefulWidget {
   final String? initialMessage;
@@ -367,18 +368,17 @@ class _LoginState extends State<Login> {
                                 ],
                               ),
                               const SizedBox(height: 16),
-                              Container(
-                                width: 68,
-                                height: 68,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.school_outlined,
-                                  size: 34,
-                                  color: Colors.white,
-                                ),
+                              LearnPointLogo(
+                                size: 78,
+                                borderColor: Colors.white.withValues(alpha: 0.5),
+                                borderWidth: 2,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.18),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 14),
                               const Text(

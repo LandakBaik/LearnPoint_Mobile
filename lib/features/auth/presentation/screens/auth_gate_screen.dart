@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:learnpoint_mobile/core/config/api_config.dart';
 import 'package:learnpoint_mobile/core/services/push_notification_service.dart';
 import 'package:learnpoint_mobile/core/services/storage_service.dart';
+import 'package:learnpoint_mobile/core/widgets/learnpoint_logo.dart';
 import 'package:learnpoint_mobile/features/auth/data/auth_service.dart';
 import 'package:learnpoint_mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
@@ -92,19 +93,26 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      backgroundColor: Color(0xFF1D4ED8),
+    return Scaffold(
+      backgroundColor: const Color(0xFF1D4ED8),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.school_rounded,
-              size: 64,
-              color: Colors.white,
+            LearnPointLogo(
+              size: 104,
+              borderColor: Colors.white.withValues(alpha: 0.45),
+              borderWidth: 2,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.22),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
-            SizedBox(height: 16),
-            Text(
+            const SizedBox(height: 18),
+            const Text(
               'LearnPoint SMP',
               style: TextStyle(
                 color: Colors.white,
@@ -113,8 +121,8 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
                 letterSpacing: 0.4,
               ),
             ),
-            SizedBox(height: 24),
-            SizedBox(
+            const SizedBox(height: 24),
+            const SizedBox(
               width: 28,
               height: 28,
               child: CircularProgressIndicator(

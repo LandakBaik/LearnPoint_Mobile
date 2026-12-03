@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:learnpoint_mobile/core/widgets/learnpoint_logo.dart';
 import 'package:provider/provider.dart';
 
 import 'package:learnpoint_mobile/core/widgets/bottom_nav_bar.dart';
@@ -285,21 +286,9 @@ class _WaliMuridMainShellState extends State<WaliMuridMainShell> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.16),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.3),
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.auto_stories_rounded,
-                            color: Colors.white,
-                            size: 22,
-                          ),
+                        LearnPointLogo(
+                          size: 40,
+                          borderColor: Colors.white.withValues(alpha: 0.4),
                         ),
                         const SizedBox(width: 10),
                         Text(
