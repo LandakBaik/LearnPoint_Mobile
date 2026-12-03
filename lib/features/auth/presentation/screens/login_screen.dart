@@ -10,6 +10,7 @@ import 'package:learnpoint_mobile/core/services/storage_service.dart';
 import 'package:learnpoint_mobile/features/siswa/navigation/siswa_main_shell.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
+import 'package:learnpoint_mobile/features/wali_murid/screens/wali_murid_main_shell.dart';
 import 'package:learnpoint_mobile/core/widgets/inverted_top_curve_clipper.dart';
 
 class Login extends StatefulWidget {
@@ -108,6 +109,16 @@ class _LoginState extends State<Login> {
             behavior: SnackBarBehavior.floating,
           ),
         );
+
+        if (user != null && user.isWaliMurid) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute<void>(
+              builder: (context) => WaliMuridMainShell(initialUser: user),
+            ),
+          );
+          return;
+        }
 
         Navigator.pushReplacement(
           context,
