@@ -8,6 +8,7 @@ class SubjectVisualTheme {
   final Color accentColor;
   final Color iconBgColor;
   final Color iconColor;
+  final IconData icon;
   final SubjectBannerType bannerType;
 
   const SubjectVisualTheme({
@@ -15,6 +16,7 @@ class SubjectVisualTheme {
     required this.accentColor,
     required this.iconBgColor,
     required this.iconColor,
+    required this.icon,
     required this.bannerType,
   });
 }
@@ -43,6 +45,7 @@ class MapelCardWidget extends StatelessWidget {
     String subjectName, {
     Color fallbackBgColor = const Color(0xFFEAF2FF),
     Color fallbackIconColor = const Color(0xFF3674D9),
+    IconData fallbackIcon = Icons.school_rounded,
   }) {
     final lower = subjectName.toLowerCase();
     if (lower.contains('matematika')) {
@@ -51,6 +54,7 @@ class MapelCardWidget extends StatelessWidget {
         accentColor: Color(0xFF5B9BF3),
         iconBgColor: Color(0xFFEFF6FF),
         iconColor: Color(0xFF3B82F6),
+        icon: Icons.calculate_rounded,
         bannerType: SubjectBannerType.math,
       );
     } else if (lower.contains('ipa') || lower.contains('biologi')) {
@@ -59,6 +63,7 @@ class MapelCardWidget extends StatelessWidget {
         accentColor: Color(0xFF34C782),
         iconBgColor: Color(0xFFECFDF5),
         iconColor: Color(0xFF10B981),
+        icon: Icons.eco_rounded,
         bannerType: SubjectBannerType.science,
       );
     } else if (lower.contains('fisika')) {
@@ -67,6 +72,7 @@ class MapelCardWidget extends StatelessWidget {
         accentColor: Color(0xFF6366F1),
         iconBgColor: Color(0xFFEEF2FF),
         iconColor: Color(0xFF4F46E5),
+        icon: Icons.bolt_rounded,
         bannerType: SubjectBannerType.physics,
       );
     } else if (lower.contains('kimia')) {
@@ -75,6 +81,7 @@ class MapelCardWidget extends StatelessWidget {
         accentColor: Color(0xFF9333EA),
         iconBgColor: Color(0xFFFAF5FF),
         iconColor: Color(0xFF9333EA),
+        icon: Icons.science_rounded,
         bannerType: SubjectBannerType.chemistry,
       );
     } else if (lower.contains('indonesia') ||
@@ -85,6 +92,7 @@ class MapelCardWidget extends StatelessWidget {
         accentColor: Color(0xFFF43F5E),
         iconBgColor: Color(0xFFFFF1F2),
         iconColor: Color(0xFFE11D48),
+        icon: Icons.menu_book_rounded,
         bannerType: SubjectBannerType.language,
       );
     } else if (lower.contains('ips') ||
@@ -96,6 +104,7 @@ class MapelCardWidget extends StatelessWidget {
         accentColor: Color(0xFFF59E0B),
         iconBgColor: Color(0xFFFFFBEB),
         iconColor: Color(0xFFD97706),
+        icon: Icons.public_rounded,
         bannerType: SubjectBannerType.social,
       );
     }
@@ -105,6 +114,7 @@ class MapelCardWidget extends StatelessWidget {
       accentColor: const Color(0xFF6366F1),
       iconBgColor: fallbackBgColor,
       iconColor: fallbackIconColor,
+      icon: fallbackIcon,
       bannerType: SubjectBannerType.general,
     );
   }
