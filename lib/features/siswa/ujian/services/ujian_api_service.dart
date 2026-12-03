@@ -16,8 +16,8 @@ class UjianApiService {
       }
 
       return payload
-          .where((item) => item is Map)
-          .map((item) => UjianItem.fromJson(JsonMap.from(item as Map)))
+          .whereType<Map>()
+          .map((item) => UjianItem.fromJson(JsonMap.from(item)))
           .toList();
     } on DioException catch (e) {
       throw Exception(_getErrorMessage(e));
@@ -43,8 +43,8 @@ class UjianApiService {
         return [];
       }
 
-      return rawUjians.where((item) => item is Map).map((item) {
-        final data = JsonMap.from(item as Map);
+      return rawUjians.whereType<Map>().map((item) {
+        final data = JsonMap.from(item);
         data['mapel'] ??= mapelInfo['nama_mapel'];
         data['kelas'] ??= mapelInfo['nama_kelas'];
         data['nilai_siswa'] ??= data['nilai'];

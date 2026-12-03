@@ -4,6 +4,7 @@ import 'package:learnpoint_mobile/features/siswa/quiz/config/quiz_assets.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/models/quiz_level_model.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/models/quiz_per_mapel_model.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/screens/quiz_play_screen.dart';
+import 'package:learnpoint_mobile/features/siswa/quiz/screens/quiz_result_review_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/services/quiz_api_service.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_difficulty_locked_dialog_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_level_map_section_widget.dart';
@@ -205,15 +206,17 @@ class _QuizLevelState extends State<QuizLevel> {
             return;
           }
 
-          // 3. Jika level sudah selesai dikerjakan
+          // 3. Jika level sudah selesai dikerjakan -> buka halaman hasil & pembahasan level
           if (quizId != null && levelNode.isCompleted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  '${levelNode.title} ($_selectedDifficulty) sudah selesai dikerjakan (Skor: ${levelNode.skorLevel}%, ★${levelNode.bintang}).',
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => QuizResultReviewScreen(
+                  quizId: quizId,
+                  arc: levelNode.arc ?? _selectedDifficulty,
+                  levelNum: levelNode.arcLevelNum,
+                  step: levelNode.step,
+                  title: '${levelNode.title} ($_selectedDifficulty)',
                 ),
-                behavior: SnackBarBehavior.floating,
-                duration: const Duration(seconds: 2),
               ),
             );
             return;

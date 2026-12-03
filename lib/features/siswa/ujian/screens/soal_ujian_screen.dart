@@ -1025,7 +1025,7 @@ class _QuizStartPageState extends State<QuizStartPage> with WidgetsBindingObserv
                   imageUrl,
                   fit: BoxFit.contain,
                   height: 200,
-                  errorBuilder: (_, __, ___) => const Padding(
+                  errorBuilder: (_, _, _) => const Padding(
                     padding: EdgeInsets.all(12),
                     child: Text('Gambar soal gagal dimuat.', style: TextStyle(fontSize: 12, color: Colors.red)),
                   ),

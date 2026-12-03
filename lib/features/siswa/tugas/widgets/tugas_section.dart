@@ -808,7 +808,6 @@ class TugasSectionState extends State<TugasSection> {
   // ============================================================
 
   Widget _buildDeadlineRow(Map<String, dynamic> task, bool late) {
-    final color = late ? red : muted;
     final background = late ? redBg : orangeBg;
 
     return Wrap(

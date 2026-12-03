@@ -4,33 +4,39 @@ import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_play/quiz_pow
 
 class QuizPowerUpBottomSheetWidget extends StatelessWidget {
   final int power5050Remaining;
-  final int powerExtraTimeRemaining;
+  final int powerSecondChanceRemaining;
   final int powerDoublePointsRemaining;
+  final int powerDoubleKnifeRemaining;
   final int powerPiratesCompassRemaining;
   final bool isPowerUsedOnQuestion;
   final bool is5050UsedOnQuestion;
-  final bool isExtraTimeUsedOnQuestion;
+  final bool isSecondChanceUsedOnQuestion;
   final bool isDoublePointsActive;
+  final bool isDoubleKnifeActive;
   final bool isPiratesCompassUsedOnQuestion;
   final VoidCallback onUse5050;
-  final VoidCallback onUseExtraTime;
+  final VoidCallback onUseSecondChance;
   final VoidCallback onUseDoublePoints;
+  final VoidCallback onUseDoubleKnife;
   final VoidCallback onUsePiratesCompass;
 
   const QuizPowerUpBottomSheetWidget({
     super.key,
     required this.power5050Remaining,
-    required this.powerExtraTimeRemaining,
+    required this.powerSecondChanceRemaining,
     required this.powerDoublePointsRemaining,
+    required this.powerDoubleKnifeRemaining,
     required this.powerPiratesCompassRemaining,
     this.isPowerUsedOnQuestion = false,
     required this.is5050UsedOnQuestion,
-    this.isExtraTimeUsedOnQuestion = false,
+    this.isSecondChanceUsedOnQuestion = false,
     required this.isDoublePointsActive,
+    this.isDoubleKnifeActive = false,
     required this.isPiratesCompassUsedOnQuestion,
     required this.onUse5050,
-    required this.onUseExtraTime,
+    required this.onUseSecondChance,
     required this.onUseDoublePoints,
+    required this.onUseDoubleKnife,
     required this.onUsePiratesCompass,
   });
 
@@ -47,100 +53,113 @@ class QuizPowerUpBottomSheetWidget extends StatelessWidget {
           right: BorderSide(color: QuizPlayColors.inkOutline, width: 2.5),
         ),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 44,
-            height: 5,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: CustomPaint(
-                  painter: QuizPowerStarPainter(isActive: true),
-                ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 44,
+              height: 5,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.25),
+                borderRadius: BorderRadius.circular(10),
               ),
-              SizedBox(width: 8),
-              Text(
-                'GUNAKAN POWER',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w900,
-                  color: QuizPlayColors.creamGold,
-                  letterSpacing: 1.0,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            isPowerUsedOnQuestion
-                ? 'Kamu sudah menggunakan 1 Power pada soal ini (maksimal 1 Power / soal).'
-                : 'Pilih 1 kekuatan khusus untuk membantumu di soal ini (maks 1 Power / soal)',
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.5,
-              fontWeight:
-                  isPowerUsedOnQuestion ? FontWeight.w700 : FontWeight.w500,
-              color: isPowerUsedOnQuestion
-                  ? const Color(0xFFFACC15)
-                  : Colors.white.withValues(alpha: 0.7),
             ),
-          ),
-          const SizedBox(height: 18),
-          _buildPowerOptionTile(
-            icon: Icons.auto_fix_high_rounded,
-            badgeColor: const Color(0xFFF3E2B3),
-            title: '50 : 50',
-            subtitle: 'Hapus 2 pilihan jawaban yang salah',
-            remaining: power5050Remaining,
-            alreadyUsedOnQuestion: is5050UsedOnQuestion,
-            lockedBySinglePowerRule: isPowerUsedOnQuestion,
-            onTap: onUse5050,
-          ),
-          const SizedBox(height: 10),
-          _buildPowerOptionTile(
-            icon: Icons.more_time_rounded,
-            badgeColor: const Color(0xFF93BE79),
-            title: '-15 Detik Waktu',
-            subtitle: 'Kurangi catatan durasi pengerjaan 15 detik',
-            remaining: powerExtraTimeRemaining,
-            alreadyUsedOnQuestion: isExtraTimeUsedOnQuestion,
-            lockedBySinglePowerRule: isPowerUsedOnQuestion,
-            onTap: onUseExtraTime,
-          ),
-          const SizedBox(height: 10),
-          _buildPowerOptionTile(
-            icon: Icons.explore_rounded,
-            badgeColor: const Color(0xFF6EE7B7),
-            title: 'Pirates Compass',
-            subtitle: 'Tunjuk 1 Opsi Salah',
-            remaining: powerPiratesCompassRemaining,
-            alreadyUsedOnQuestion: isPiratesCompassUsedOnQuestion,
-            lockedBySinglePowerRule: isPowerUsedOnQuestion,
-            onTap: onUsePiratesCompass,
-          ),
-          const SizedBox(height: 10),
-          _buildPowerOptionTile(
-            icon: Icons.bolt_rounded,
-            badgeColor: const Color(0xFFC4745A),
-            title: '2x Poin',
-            subtitle: 'Gandakan skor jika jawabanmu benar',
-            remaining: powerDoublePointsRemaining,
-            alreadyUsedOnQuestion: isDoublePointsActive,
-            lockedBySinglePowerRule: isPowerUsedOnQuestion,
-            onTap: onUseDoublePoints,
-          ),
-        ],
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CustomPaint(
+                    painter: QuizPowerStarPainter(isActive: true),
+                  ),
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'GUNAKAN POWER',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: QuizPlayColors.creamGold,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isPowerUsedOnQuestion
+                  ? 'Kamu sudah menggunakan 1 Power pada soal ini (maksimal 1 Power / soal).'
+                  : 'Pilih 1 kekuatan khusus untuk membantumu di soal ini (maks 1 Power / soal)',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight:
+                    isPowerUsedOnQuestion ? FontWeight.w700 : FontWeight.w500,
+                color: isPowerUsedOnQuestion
+                    ? const Color(0xFFFACC15)
+                    : Colors.white.withValues(alpha: 0.7),
+              ),
+            ),
+            const SizedBox(height: 18),
+            _buildPowerOptionTile(
+              icon: Icons.auto_fix_high_rounded,
+              badgeColor: const Color(0xFFF3E2B3),
+              title: '50 : 50',
+              subtitle: 'Hapus 2 pilihan jawaban yang salah',
+              remaining: power5050Remaining,
+              alreadyUsedOnQuestion: is5050UsedOnQuestion,
+              lockedBySinglePowerRule: isPowerUsedOnQuestion,
+              onTap: onUse5050,
+            ),
+            const SizedBox(height: 10),
+            _buildPowerOptionTile(
+              icon: Icons.shield_rounded,
+              badgeColor: const Color(0xFF93BE79),
+              title: 'Second Chance',
+              subtitle: 'Tahan 1 kesalahan & beri kesempatan memilih ulang',
+              remaining: powerSecondChanceRemaining,
+              alreadyUsedOnQuestion: isSecondChanceUsedOnQuestion,
+              lockedBySinglePowerRule: isPowerUsedOnQuestion,
+              onTap: onUseSecondChance,
+            ),
+            const SizedBox(height: 10),
+            _buildPowerOptionTile(
+              icon: Icons.explore_rounded,
+              badgeColor: const Color(0xFF6EE7B7),
+              title: 'Pirates Compass',
+              subtitle: 'Tunjuk 1 Opsi Salah',
+              remaining: powerPiratesCompassRemaining,
+              alreadyUsedOnQuestion: isPiratesCompassUsedOnQuestion,
+              lockedBySinglePowerRule: isPowerUsedOnQuestion,
+              onTap: onUsePiratesCompass,
+            ),
+            const SizedBox(height: 10),
+            _buildPowerOptionTile(
+              icon: Icons.bolt_rounded,
+              badgeColor: const Color(0xFFFBBF24),
+              title: '2x Poin',
+              subtitle: 'Gandakan skor jika jawabanmu benar',
+              remaining: powerDoublePointsRemaining,
+              alreadyUsedOnQuestion: isDoublePointsActive,
+              lockedBySinglePowerRule: isPowerUsedOnQuestion,
+              onTap: onUseDoublePoints,
+            ),
+            const SizedBox(height: 10),
+            _buildPowerOptionTile(
+              icon: Icons.flash_on_rounded,
+              badgeColor: const Color(0xFFC4745A),
+              title: 'Pisau Bermata Dua',
+              subtitle: '2x poin jika benar, penalti -0.5x bobot jika salah',
+              remaining: powerDoubleKnifeRemaining,
+              alreadyUsedOnQuestion: isDoubleKnifeActive,
+              lockedBySinglePowerRule: isPowerUsedOnQuestion,
+              onTap: onUseDoubleKnife,
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -3,10 +3,15 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:learnpoint_mobile/features/auth/data/auth_service.dart';
 import 'package:learnpoint_mobile/features/auth/presentation/screens/login_screen.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/hero_banner_widget.dart';
+import 'package:learnpoint_mobile/features/siswa/gamification/data/gacha_service.dart';
+import 'package:learnpoint_mobile/features/siswa/gamification/models/item_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/change_password_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/edit_profil_screen.dart';
+import 'package:learnpoint_mobile/features/siswa/profile/screens/link_google_email_screen.dart';
 
 class AkunScreen extends StatefulWidget {
   const AkunScreen({super.key});
@@ -17,6 +22,7 @@ class AkunScreen extends StatefulWidget {
 
 class _AkunScreenState extends State<AkunScreen> {
   bool _isLoggingOut = false;
+  bool _isBannerLoading = false;
 
   @override
   void initState() {
@@ -24,11 +30,34 @@ class _AkunScreenState extends State<AkunScreen> {
     Future.microtask(() {
       if (!mounted) return;
       context.read<ProfileProvider>().fetchProfile();
+      _loadActiveBanner();
     });
   }
 
+  Future<void> _loadActiveBanner() async {
+    final profile = context.read<ProfileProvider>().currentProfile;
+    if (profile.isGuru) return;
+
+    if (GachaService.activeBannerNotifier.value == null && mounted) {
+      setState(() => _isBannerLoading = true);
+    }
+
+    try {
+      await GachaService.fetchGachaStatus();
+    } catch (_) {
+      // Fallback ke banner default/lokal jika offline atau tidak tersedia
+    } finally {
+      if (mounted && _isBannerLoading) {
+        setState(() => _isBannerLoading = false);
+      }
+    }
+  }
+
   Future<void> _loadProfile() async {
-    await context.read<ProfileProvider>().fetchProfile();
+    await Future.wait([
+      context.read<ProfileProvider>().fetchProfile(),
+      _loadActiveBanner(),
+    ]);
   }
 
   Future<void> _openEditProfile() async {
@@ -41,6 +70,11 @@ class _AkunScreenState extends State<AkunScreen> {
     await Navigator.of(
       context,
     ).push<bool>(MaterialPageRoute(builder: (context) => const Changepass()));
+  }
+
+  Future<void> _openLinkGoogleEmail() async {
+    final linked = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (context) => const LinkGoogleEmailScreen()));
+    if (linked == true && mounted) await _loadProfile();
   }
 
   @override
@@ -62,264 +96,306 @@ class _AkunScreenState extends State<AkunScreen> {
               : (isActive ? 'Aktif' : 'Nonaktif'));
 
     return Scaffold(
-      backgroundColor: const Color(0xFF4338CA),
+      backgroundColor: const Color(0xFFF8FAFC),
       body: SafeArea(
         top: false,
         bottom: true,
         child: RefreshIndicator(
           onRefresh: _loadProfile,
-          color: const Color(0xFF4338CA),
+          color: const Color(0xFF2563EB),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ========================================
-                // HEADER PROFIL (TEMA DASHBOARD INDIGO)
+                // HEADER PROFIL (SAMA DENGAN HERO BANNER DASHBOARD)
                 // ========================================
-                Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xFF3730A3), Color(0xFF4338CA)],
-                    ),
-                  ),
-                  padding: EdgeInsets.fromLTRB(
-                    isTablet ? 32.0 : 20.0,
-                    topPadding + 14.0,
-                    isTablet ? 32.0 : 20.0,
-                    28.0,
-                  ),
-                  child: Column(
-                    children: [
-                      // Top Bar (Back Button + Title + Action Button)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: () => Navigator.of(context).pop(),
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.3),
-                                    width: 1,
+                ValueListenableBuilder<BannerItemModel?>(
+                  valueListenable: GachaService.activeBannerNotifier,
+                  builder: (context, activeBanner, _) {
+                    return Stack(
+                      children: [
+                        Positioned.fill(
+                          child: ColoredBox(
+                            color: const Color(0xFF0B1030),
+                            child: HeroBannerBackground(
+                              activeBanner: isGuru ? null : activeBanner,
+                              isBannerLoading: isGuru ? false : _isBannerLoading,
+                            ),
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            isTablet ? 32.0 : 20.0,
+                            topPadding + 14.0,
+                            isTablet ? 32.0 : 20.0,
+                            58.0,
+                          ),
+                          child: Column(
+                            children: [
+                              // Top Bar (Back Button + Title + Action Button)
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: () => Navigator.of(context).pop(),
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF0B1030).withValues(alpha: 0.36),
+                                          borderRadius: BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: Colors.white.withValues(alpha: 0.35),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.arrow_back_ios_new_rounded,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                child: const Icon(
-                                  Icons.arrow_back_ios_new_rounded,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                          ),
 
-                          const Text(
-                            'Profil Akun',
-                            style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-
-                          Material(
-                            color: Colors.transparent,
-                            child: InkWell(
-                              onTap: isGuru
-                                  ? _openEditProfile
-                                  : _openChangePassword,
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: 0.3),
-                                    width: 1,
+                                  const Text(
+                                    'Profil Akun',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                      letterSpacing: -0.3,
+                                      shadows: [
+                                        Shadow(
+                                          color: Color(0x88000000),
+                                          offset: Offset(0, 1),
+                                          blurRadius: 6,
+                                        ),
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                child: Icon(
-                                  isGuru
-                                      ? Icons.edit_rounded
-                                      : Icons.lock_reset_rounded,
+
+                                  Material(
+                                    color: Colors.transparent,
+                                    child: InkWell(
+                                      onTap: isGuru
+                                          ? _openEditProfile
+                                          : _openChangePassword,
+                                      borderRadius: BorderRadius.circular(14),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF0B1030).withValues(alpha: 0.36),
+                                          borderRadius: BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: Colors.white.withValues(alpha: 0.35),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Icon(
+                                          isGuru
+                                              ? Icons.edit_rounded
+                                              : Icons.lock_reset_rounded,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 24),
+
+                              // Foto Profil Avatar
+                              Container(
+                                width: 110,
+                                height: 110,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
                                   color: Colors.white,
-                                  size: 20,
+                                  border: Border.all(color: Colors.white, width: 4),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.28),
+                                      blurRadius: 18,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipOval(
+                                  child: _buildAvatarImage(currentProfile),
                                 ),
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
 
-                      const SizedBox(height: 24),
+                              const SizedBox(height: 16),
 
-                      // Foto Profil Avatar
-                      Container(
-                        width: 110,
-                        height: 110,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white,
-                          border: Border.all(color: Colors.white, width: 4),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.22),
-                              blurRadius: 18,
-                              offset: const Offset(0, 8),
-                            ),
-                          ],
-                        ),
-                        child: ClipOval(
-                          child: _buildAvatarImage(currentProfile),
-                        ),
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      if (isLoading && currentProfile.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
-                          child: SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
-                            ),
-                          ),
-                        )
-                      else ...[
-                        Text(
-                          currentProfile.name.isNotEmpty
-                              ? currentProfile.name
-                              : '-',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.white,
-                            letterSpacing: -0.3,
-                          ),
-                        ),
-                        if (currentProfile.username.isNotEmpty) ...[
-                          const SizedBox(height: 5),
-                          Text(
-                            '@${currentProfile.username}',
-                            style: TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.white.withValues(alpha: 0.9),
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ],
-                      ],
-
-                      const SizedBox(height: 14),
-
-                      // Badges (Kelas & Status Aktif)
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.3),
-                                width: 1,
-                              ),
-                            ),
-                            child: Text(
-                              '${currentProfile.gradeClass} • ${currentProfile.schoolName}',
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  (isActive
-                                          ? const Color(0xFF10B981)
-                                          : const Color(0xFFEF4444))
-                                      .withValues(alpha: 0.28),
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(
-                                color: isActive
-                                    ? const Color(0xFF34D399)
-                                    : const Color(0xFFFCA5A5),
-                                width: 1,
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.circle,
-                                  color: isActive
-                                      ? const Color(0xFF34D399)
-                                      : const Color(0xFFFCA5A5),
-                                  size: 8,
-                                ),
-                                const SizedBox(width: 6),
+                              if (isLoading && currentProfile.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 12),
+                                  child: SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2.5,
+                                    ),
+                                  ),
+                                )
+                              else ...[
                                 Text(
-                                  statusLabel,
+                                  currentProfile.name.isNotEmpty
+                                      ? currentProfile.name
+                                      : '-',
+                                  textAlign: TextAlign.center,
                                   style: const TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w900,
                                     color: Colors.white,
+                                    letterSpacing: -0.3,
+                                    shadows: [
+                                      Shadow(
+                                        color: Color(0x99000000),
+                                        offset: Offset(0, 2),
+                                        blurRadius: 8,
+                                      ),
+                                    ],
                                   ),
                                 ),
+                                if (currentProfile.username.isNotEmpty) ...[
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    '@${currentProfile.username}',
+                                    style: TextStyle(
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.white.withValues(alpha: 0.92),
+                                      letterSpacing: 0.2,
+                                      shadows: const [
+                                        Shadow(
+                                          color: Color(0x88000000),
+                                          offset: Offset(0, 1),
+                                          blurRadius: 6,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ],
+
+                              const SizedBox(height: 14),
+
+                              // Badges (Kelas & Status Aktif)
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                spacing: 10,
+                                runSpacing: 8,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF0B1030).withValues(alpha: 0.36),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(alpha: 0.35),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      '${currentProfile.gradeClass} • ${currentProfile.schoolName}',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                        letterSpacing: 0.3,
+                                      ),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          (isActive
+                                                  ? const Color(0xFF10B981)
+                                                  : const Color(0xFFEF4444))
+                                              .withValues(alpha: 0.28),
+                                      borderRadius: BorderRadius.circular(16),
+                                      border: Border.all(
+                                        color: isActive
+                                            ? const Color(0xFF34D399)
+                                            : const Color(0xFFFCA5A5),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.circle,
+                                          color: isActive
+                                              ? const Color(0xFF34D399)
+                                              : const Color(0xFFFCA5A5),
+                                          size: 8,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          statusLabel,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: 30,
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFF8FAFC),
+                              borderRadius: BorderRadius.only(
+                                topLeft: Radius.circular(30),
+                                topRight: Radius.circular(30),
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ],
-                  ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
 
                 // ========================================
-                // KONTEN DATA AKUN (CONTAINER PUTIH MELENGKUNG)
+                // KONTEN DATA AKUN
                 // ========================================
                 Container(
                   width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(30),
-                      topRight: Radius.circular(30),
-                    ),
-                  ),
+                  color: const Color(0xFFF8FAFC),
                   child: Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isTablet ? 32.0 : 20.0,
-                      vertical: 26.0,
+                    padding: EdgeInsets.fromLTRB(
+                      isTablet ? 32.0 : 20.0,
+                      0.0,
+                      isTablet ? 32.0 : 20.0,
+                      26.0,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,6 +485,20 @@ class _AkunScreenState extends State<AkunScreen> {
                               canCopy: currentProfile.email.isNotEmpty,
                               context: context,
                             ),
+                            if (!isGuru) ...[
+                              _buildDivider(),
+                              _buildInfoRow(
+                                icon: currentProfile.hasVerifiedGoogleEmail
+                                    ? Icons.mark_email_read_rounded
+                                    : Icons.alternate_email_outlined,
+                                label: 'Email Google Pemulihan',
+                                value: currentProfile.hasVerifiedGoogleEmail
+                                    ? currentProfile.emailGoogle!
+                                    : 'Belum ditautkan',
+                                canCopy: currentProfile.hasVerifiedGoogleEmail,
+                                context: context,
+                              ),
+                            ],
                             if (!isGuru) ...[
                               _buildDivider(),
                               _buildInfoRow(
@@ -737,6 +827,50 @@ class _AkunScreenState extends State<AkunScreen> {
 
                         const SizedBox(height: 12),
 
+                        if (!isGuru) ...[
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: _openLinkGoogleEmail,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor:
+                                    currentProfile.hasVerifiedGoogleEmail
+                                        ? const Color(0xFF059669)
+                                        : const Color(0xFF4338CA),
+                                side: BorderSide(
+                                  color: currentProfile.hasVerifiedGoogleEmail
+                                      ? const Color(0xFFA7F3D0)
+                                      : const Color(0xFFC7D2FE),
+                                  width: 1.4,
+                                ),
+                                backgroundColor:
+                                    currentProfile.hasVerifiedGoogleEmail
+                                        ? const Color(0xFFECFDF5)
+                                        : Colors.white,
+                                minimumSize: const Size(double.infinity, 48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              icon: Icon(
+                                currentProfile.hasVerifiedGoogleEmail
+                                    ? Icons.verified_rounded
+                                    : Icons.mark_email_read_outlined,
+                                size: 20,
+                              ),
+                              label: Text(
+                                currentProfile.hasVerifiedGoogleEmail
+                                    ? 'Email Google Tertaut'
+                                    : 'Tautkan Email Google (Opsional)',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+
                         // ========================================
                         // TOMBOL LOGOUT
                         // ========================================
@@ -1046,6 +1180,8 @@ class _AkunScreenState extends State<AkunScreen> {
               final navigator = Navigator.of(parentContext);
               final messenger = ScaffoldMessenger.of(parentContext);
               final profileProvider = parentContext.read<ProfileProvider>();
+              final notificationProvider =
+                  parentContext.read<NotificationProvider>();
 
               Navigator.of(dialogContext).pop();
               if (!mounted) return;
@@ -1055,6 +1191,7 @@ class _AkunScreenState extends State<AkunScreen> {
 
               await AuthService.logout();
               profileProvider.clearCache();
+              notificationProvider.clear();
               if (!mounted) return;
 
               messenger.showSnackBar(

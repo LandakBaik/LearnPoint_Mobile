@@ -1173,7 +1173,7 @@ class _DetailTugasPilganScreenState extends State<DetailTugasPilganScreen> {
                       ApiConfig.publicAssetUrl(imageUrl),
                       width: double.infinity,
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) {
+                      errorBuilder: (_, _, _) {
                         return const Padding(
                           padding: EdgeInsets.all(12),
                           child: Text(

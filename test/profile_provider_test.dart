@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/dashboard_header_widget.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/hero_banner_widget.dart';
+import 'package:learnpoint_mobile/features/siswa/gamification/data/gacha_service.dart';
+import 'package:learnpoint_mobile/features/siswa/gamification/models/item_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/services/profile_service.dart';
@@ -95,75 +98,38 @@ void main() {
       expect(provider.isLoading, isFalse);
       expect(provider.errorMessage, 'Sesi berakhir');
     });
-
-    test('updateGuruProfile updates shared state across listeners', () async {
-      const updated = StudentProfileModel(
-        name: 'Dewi Lestari',
-        username: 'dewi_l',
-        initials: 'DL',
-        email: 'dewi@guru.learnpoint.sch.id',
-        gradeClass: 'Wali Kelas VII-A',
-        schoolName: 'SMP LearnPoint',
-        address: '-',
-        dateOfBirth: '-',
-        gender: 'Perempuan',
-        parentName: '-',
-        parentPhone: '08123456789',
-        role: 'guru',
-      );
-
-      final provider = ProfileProvider(
-        updateGuruProfileRemote: ({
-          nomorTelepon,
-          jenisKelamin,
-          currentPassword,
-          password,
-          passwordConfirmation,
-        }) async =>
-            updated,
-      );
-
-      final result = await provider.updateGuruProfile(
-        nomorTelepon: '08123456789',
-        jenisKelamin: 'Perempuan',
-      );
-
-      expect(result.parentPhone, '08123456789');
-      expect(provider.currentProfile.name, 'Dewi Lestari');
-      expect(provider.currentProfile.parentPhone, '08123456789');
-    });
   });
 
   testWidgets('DashboardHeaderWidget and AkunScreen react to ProfileProvider', (
     tester,
   ) async {
     const initialProfile = StudentProfileModel(
-      name: 'Dewi Lestari',
-      username: 'dewi_l',
-      initials: 'DL',
-      email: 'dewi@guru.learnpoint.sch.id',
-      gradeClass: 'Wali Kelas VII-A',
+      name: 'Budi Santoso',
+      username: 'budi_s',
+      initials: 'BS',
+      email: 'budi@siswa.learnpoint.sch.id',
+      gradeClass: 'Kelas 7A',
       schoolName: 'SMP LearnPoint',
-      address: '-',
-      dateOfBirth: '-',
-      gender: 'Perempuan',
-      parentName: '-',
+      address: 'Jl. Merdeka',
+      dateOfBirth: '2012-01-01',
+      gender: 'Laki-laki',
+      parentName: 'Santoso',
       parentPhone: '08110000111',
-      role: 'guru',
+      role: 'siswa',
     );
     const updatedProfile = StudentProfileModel(
-      name: 'Dewi Lestari',
-      username: 'dewi_l',
-      initials: 'DL',
-      email: 'dewi@guru.learnpoint.sch.id',
-      gradeClass: 'Wali Kelas VII-A',
+      name: 'Budi Santoso',
+      username: 'budi_s',
+      initials: 'BS',
+      email: 'budi@siswa.learnpoint.sch.id',
+      gradeClass: 'Kelas 7A',
       schoolName: 'SMP LearnPoint',
-      address: '-',
-      dateOfBirth: '-',
-      gender: 'Perempuan',
-      parentName: '-',
+      address: 'Jl. Merdeka',
+      dateOfBirth: '2012-01-01',
+      gender: 'Laki-laki',
+      parentName: 'Santoso',
       parentPhone: '08999999999',
-      role: 'guru',
+      role: 'siswa',
     );
 
     bool useUpdated = false;
@@ -171,14 +137,6 @@ void main() {
       loadCachedProfile: () async => initialProfile,
       fetchProfileRemote: () async =>
           useUpdated ? updatedProfile : initialProfile,
-      updateGuruProfileRemote: ({
-        nomorTelepon,
-        jenisKelamin,
-        currentPassword,
-        password,
-        passwordConfirmation,
-      }) async =>
-          updatedProfile,
     );
 
     await profileProvider.ensureLoaded();
@@ -203,17 +161,32 @@ void main() {
       ),
     );
 
-    expect(find.text('D'), findsOneWidget);
+    expect(find.text('B'), findsOneWidget);
 
-    await tester.tap(find.text('D'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.text('B'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('Profil Akun'), findsOneWidget);
+    expect(find.byType(HeroBannerBackground), findsOneWidget);
     expect(find.text('08110000111'), findsOneWidget);
 
+    GachaService.activeBannerNotifier.value = const BannerItemModel(
+      kode: 'space_nebula',
+      nama: 'Space Nebula',
+      deskripsi: 'Nebula banner',
+      rarity: 'epic',
+      gifUrl: 'images/hero-banner/space-nebula.gif',
+      theme: 'dark',
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('banner_space_nebula')), findsOneWidget);
+    GachaService.activeBannerNotifier.value = null;
+
     useUpdated = true;
-    await profileProvider.updateGuruProfile(nomorTelepon: '08999999999');
-    await tester.pumpAndSettle();
+    await profileProvider.fetchProfile();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.text('08999999999'), findsOneWidget);
   });

@@ -23,6 +23,40 @@ class AuthResult {
   });
 }
 
+class SessionRestoreResult {
+  final bool authenticated;
+  final UserModel? user;
+  final bool isOfflineFallback;
+  final String? message;
+
+  const SessionRestoreResult({
+    required this.authenticated,
+    this.user,
+    this.isOfflineFallback = false,
+    this.message,
+  });
+}
+
+class PasswordResetResult {
+  final bool success;
+  final String message;
+  final bool contactAdmin;
+  final String? reason;
+  final String? destination;
+  final String? nis;
+  final int resendAfterSeconds;
+
+  const PasswordResetResult({
+    required this.success,
+    required this.message,
+    this.contactAdmin = false,
+    this.reason,
+    this.destination,
+    this.nis,
+    this.resendAfterSeconds = 60,
+  });
+}
+
 class AuthService {
   /// Melakukan login ke API Laravel (/api/login) menggunakan Dio
   static Future<AuthResult> login({
@@ -187,6 +221,82 @@ class AuthService {
     return await StorageService.getUser();
   }
 
+  /// Memvalidasi sesi tersimpan saat aplikasi dibuka kembali.
+  /// - Jika server merespons 200 OK -> perbarui data user & lanjutkan sesi.
+  /// - Jika server merespons 401/403 -> hapus sesi lokal dan minta login ulang.
+  /// - Jika offline/timeout -> fallback ke data user cache lokal bila tersedia.
+  static Future<SessionRestoreResult> restoreSession({
+    Future<String?> Function()? getToken,
+    Future<UserModel?> Function()? getCachedUser,
+    Future<void> Function(UserModel user)? saveUser,
+    Future<void> Function()? clearAuth,
+    Future<Response<dynamic>> Function()? fetchMe,
+    Future<void> Function()? registerDeviceToken,
+  }) async {
+    final tokenReader = getToken ?? StorageService.getToken;
+    final cachedUserReader = getCachedUser ?? StorageService.getUser;
+    final userSaver = saveUser ?? StorageService.saveUser;
+    final authClearer = clearAuth ?? StorageService.clearAuth;
+    final meFetcher = fetchMe ??
+        () => ApiConfig.dio.get(
+              '/me',
+              options: Options(
+                receiveTimeout: const Duration(seconds: 10),
+                extra: const {'skipUnauthorizedHandler': true},
+              ),
+            );
+    final fcmRegistrar =
+        registerDeviceToken ?? PushNotificationService.instance.registerDeviceToken;
+
+    final token = await tokenReader();
+    if (token == null || token.isEmpty) {
+      return const SessionRestoreResult(authenticated: false);
+    }
+
+    try {
+      final response = await meFetcher();
+      if (response.statusCode == 200) {
+        final responseData = _normalizeData(response.data);
+        final data = responseData['data'];
+        if (data is Map<String, dynamic> &&
+            data['user'] is Map<String, dynamic>) {
+          final user = UserModel.fromJson(data['user'] as Map<String, dynamic>);
+          await userSaver(user);
+          if (user.isSiswa) {
+            unawaited(fcmRegistrar());
+          }
+          return SessionRestoreResult(authenticated: true, user: user);
+        }
+      }
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      if (statusCode == 401 || statusCode == 403) {
+        await authClearer();
+        final responseData = _normalizeData(e.response?.data);
+        final msg = responseData['message']?.toString().trim();
+        return SessionRestoreResult(
+          authenticated: false,
+          message: (msg != null && msg.isNotEmpty)
+              ? msg
+              : 'Sesi Anda telah berakhir, silakan masuk kembali.',
+        );
+      }
+    } catch (_) {
+      // Fallback ke data user cache di bawah saat offline / error tak terduga.
+    }
+
+    final cachedUser = await cachedUserReader();
+    if (cachedUser != null) {
+      return SessionRestoreResult(
+        authenticated: true,
+        user: cachedUser,
+        isOfflineFallback: true,
+      );
+    }
+
+    return const SessionRestoreResult(authenticated: false);
+  }
+
   /// Melakukan logout dan mencabut token di server (/api/logout) menggunakan Dio
   static Future<void> logout() async {
     final token = await StorageService.getToken();
@@ -205,6 +315,195 @@ class AuthService {
       }
     }
     await StorageService.clearAuth();
+  }
+
+  /// Tahap 1 Lupa Password: cek NIS & kirim kode OTP ke email Google tertaut (/api/password/otp).
+  static Future<PasswordResetResult> requestPasswordResetOtp({
+    required String nis,
+  }) async {
+    final trimmedNis = nis.trim();
+    try {
+      final response = await ApiConfig.dio.post(
+        '/password/otp',
+        data: {'nis': trimmedNis},
+        options: Options(receiveTimeout: const Duration(seconds: 25)),
+      );
+
+      final body = _normalizeData(response.data);
+      final data = body['data'] is Map
+          ? Map<String, dynamic>.from(body['data'] as Map)
+          : <String, dynamic>{};
+
+      if (body['success'] == true) {
+        return PasswordResetResult(
+          success: true,
+          message:
+              (body['message'] ?? 'Kode OTP telah dikirim ke email Google Anda.')
+                  .toString(),
+          destination: data['destination']?.toString(),
+          nis: (data['nis'] ?? trimmedNis).toString(),
+          resendAfterSeconds: int.tryParse(
+                (data['resend_after_seconds'] ?? '60').toString(),
+              ) ??
+              60,
+        );
+      }
+
+      return PasswordResetResult(
+        success: false,
+        message: (body['message'] ?? 'Gagal mengirim kode OTP.').toString(),
+        contactAdmin: data['contact_admin'] == true,
+        reason: data['reason']?.toString(),
+      );
+    } on DioException catch (e) {
+      return _mapPasswordResetDioError(
+        e,
+        fallbackMessage: 'Gagal mengirim kode OTP.',
+      );
+    } catch (e) {
+      return PasswordResetResult(
+        success: false,
+        message: 'Terjadi kesalahan: $e',
+      );
+    }
+  }
+
+  /// Tahap 2 Lupa Password: verifikasi kode OTP 6 digit (/api/password/verify-otp).
+  static Future<PasswordResetResult> verifyPasswordResetOtp({
+    required String nis,
+    required String otp,
+  }) async {
+    try {
+      final response = await ApiConfig.dio.post(
+        '/password/verify-otp',
+        data: {
+          'nis': nis.trim(),
+          'otp': otp.trim(),
+        },
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
+      );
+
+      final body = _normalizeData(response.data);
+      if (body['success'] == true) {
+        return PasswordResetResult(
+          success: true,
+          message: (body['message'] ??
+                  'Kode OTP valid. Silakan buat kata sandi baru.')
+              .toString(),
+          nis: nis.trim(),
+        );
+      }
+
+      return PasswordResetResult(
+        success: false,
+        message: (body['message'] ?? 'Kode OTP tidak valid.').toString(),
+      );
+    } on DioException catch (e) {
+      return _mapPasswordResetDioError(
+        e,
+        fallbackMessage: 'Kode OTP tidak valid atau sudah kedaluwarsa.',
+      );
+    } catch (e) {
+      return PasswordResetResult(
+        success: false,
+        message: 'Terjadi kesalahan: $e',
+      );
+    }
+  }
+
+  /// Tahap 3 Lupa Password: simpan kata sandi baru (/api/password/reset).
+  static Future<PasswordResetResult> resetPasswordWithOtp({
+    required String nis,
+    required String otp,
+    required String password,
+    required String passwordConfirmation,
+  }) async {
+    try {
+      final response = await ApiConfig.dio.post(
+        '/password/reset',
+        data: {
+          'nis': nis.trim(),
+          'otp': otp.trim(),
+          'password': password,
+          'password_confirmation': passwordConfirmation,
+        },
+        options: Options(receiveTimeout: const Duration(seconds: 15)),
+      );
+
+      final body = _normalizeData(response.data);
+      if (body['success'] == true) {
+        return PasswordResetResult(
+          success: true,
+          message: (body['message'] ??
+                  'Kata sandi berhasil diubah. Silakan masuk kembali.')
+              .toString(),
+          nis: nis.trim(),
+        );
+      }
+
+      return PasswordResetResult(
+        success: false,
+        message:
+            (body['message'] ?? 'Gagal mengubah kata sandi.').toString(),
+      );
+    } on DioException catch (e) {
+      return _mapPasswordResetDioError(
+        e,
+        fallbackMessage: 'Gagal mengubah kata sandi.',
+      );
+    } catch (e) {
+      return PasswordResetResult(
+        success: false,
+        message: 'Terjadi kesalahan: $e',
+      );
+    }
+  }
+
+  static PasswordResetResult _mapPasswordResetDioError(
+    DioException e, {
+    required String fallbackMessage,
+  }) {
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.sendTimeout ||
+        e.type == DioExceptionType.receiveTimeout) {
+      return const PasswordResetResult(
+        success: false,
+        message: 'Koneksi ke server timeout. Periksa koneksi internet Anda.',
+      );
+    }
+
+    if (e.type == DioExceptionType.connectionError) {
+      return PasswordResetResult(
+        success: false,
+        message:
+            'Tidak dapat terhubung ke server (${ApiConfig.baseUrl}). Pastikan backend Laravel berjalan.',
+      );
+    }
+
+    final body = _normalizeData(e.response?.data);
+    final data = body['data'] is Map
+        ? Map<String, dynamic>.from(body['data'] as Map)
+        : <String, dynamic>{};
+
+    String errorMsg = body['message']?.toString() ?? fallbackMessage;
+    if (body['errors'] is Map) {
+      final errorsMap = Map<String, dynamic>.from(body['errors'] as Map);
+      if (errorsMap.isNotEmpty) {
+        final firstError = errorsMap.values.first;
+        if (firstError is List && firstError.isNotEmpty) {
+          errorMsg = firstError.first.toString();
+        } else if (firstError != null) {
+          errorMsg = firstError.toString();
+        }
+      }
+    }
+
+    return PasswordResetResult(
+      success: false,
+      message: errorMsg,
+      contactAdmin: data['contact_admin'] == true,
+      reason: data['reason']?.toString(),
+    );
   }
 
   static Map<String, dynamic> _normalizeData(dynamic data) {

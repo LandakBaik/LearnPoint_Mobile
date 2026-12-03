@@ -8,6 +8,8 @@ import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_play/quiz_pow
 class QuizPlayActionBarWidget extends StatelessWidget {
   final Animation<double> floatAnimation;
   final bool isDoublePointsActive;
+  final bool isDoubleKnifeActive;
+  final bool isSecondChanceArmed;
   final int totalPowersRemaining;
   final bool isQuizStarted;
   final bool isAnswerLocked;
@@ -17,6 +19,8 @@ class QuizPlayActionBarWidget extends StatelessWidget {
     super.key,
     required this.floatAnimation,
     required this.isDoublePointsActive,
+    this.isDoubleKnifeActive = false,
+    this.isSecondChanceArmed = false,
     required this.totalPowersRemaining,
     required this.isQuizStarted,
     required this.isAnswerLocked,
@@ -53,36 +57,44 @@ class QuizPlayActionBarWidget extends StatelessWidget {
           ),
         ),
 
-        // Baris Power-Up: Badge 2x Poin (kiri jika aktif) & Bintang Kuning Power (kanan)
+        // Baris Power-Up: Badge aktif (kiri jika aktif) & Bintang Kuning Power (kanan)
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            if (isDoublePointsActive)
+            if (isDoublePointsActive || isDoubleKnifeActive || isSecondChanceArmed)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: QuizPlayColors.terracotta,
+                  color: isSecondChanceArmed
+                      ? const Color(0xFF0F766E)
+                      : QuizPlayColors.terracotta,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: QuizPlayColors.inkOutline,
                     width: 1.8,
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      Icons.bolt_rounded,
+                      isSecondChanceArmed
+                          ? Icons.shield_rounded
+                          : Icons.bolt_rounded,
                       size: 15,
                       color: QuizPlayColors.creamGold,
                     ),
-                    SizedBox(width: 4),
+                    const SizedBox(width: 4),
                     Text(
-                      '2x Poin Aktif',
-                      style: TextStyle(
+                      isSecondChanceArmed
+                          ? 'Second Chance Aktif'
+                          : (isDoubleKnifeActive
+                              ? 'Pisau Bermata Dua'
+                              : '2x Poin Aktif'),
+                      style: const TextStyle(
                         fontSize: 11.5,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,

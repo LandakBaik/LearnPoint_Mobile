@@ -3,6 +3,22 @@ import 'package:google_fonts/google_fonts.dart';
 
 import 'package:learnpoint_mobile/features/siswa/materi/models/materi_model.dart';
 
+class SubjectVisualTheme {
+  final List<Color> gradientColors;
+  final Color accentColor;
+  final Color iconBgColor;
+  final Color iconColor;
+  final SubjectBannerType bannerType;
+
+  const SubjectVisualTheme({
+    required this.gradientColors,
+    required this.accentColor,
+    required this.iconBgColor,
+    required this.iconColor,
+    required this.bannerType,
+  });
+}
+
 class MapelCardWidget extends StatelessWidget {
   final MateriModel subject;
   final String? imageUrl;
@@ -23,75 +39,73 @@ class MapelCardWidget extends StatelessWidget {
     this.ontap,
   });
 
-  ({
-    List<Color> gradientColors,
-    Color accentColor,
-    Color iconBgColor,
-    Color iconColor,
-    _SubjectBannerType bannerType,
-  }) _resolveVisualTheme(String subjectName) {
+  static SubjectVisualTheme resolveVisualTheme(
+    String subjectName, {
+    Color fallbackBgColor = const Color(0xFFEAF2FF),
+    Color fallbackIconColor = const Color(0xFF3674D9),
+  }) {
     final lower = subjectName.toLowerCase();
     if (lower.contains('matematika')) {
-      return (
-        gradientColors: const [Color(0xFF4F8FF7), Color(0xFF8EC5FC)],
-        accentColor: const Color(0xFF5B9BF3),
-        iconBgColor: const Color(0xFFEFF6FF),
-        iconColor: const Color(0xFF3B82F6),
-        bannerType: _SubjectBannerType.math,
+      return const SubjectVisualTheme(
+        gradientColors: [Color(0xFF4F8FF7), Color(0xFF8EC5FC)],
+        accentColor: Color(0xFF5B9BF3),
+        iconBgColor: Color(0xFFEFF6FF),
+        iconColor: Color(0xFF3B82F6),
+        bannerType: SubjectBannerType.math,
       );
     } else if (lower.contains('ipa') || lower.contains('biologi')) {
-      return (
-        gradientColors: const [Color(0xFF5AD49A), Color(0xFFA7F3D0)],
-        accentColor: const Color(0xFF34C782),
-        iconBgColor: const Color(0xFFECFDF5),
-        iconColor: const Color(0xFF10B981),
-        bannerType: _SubjectBannerType.science,
+      return const SubjectVisualTheme(
+        gradientColors: [Color(0xFF5AD49A), Color(0xFFA7F3D0)],
+        accentColor: Color(0xFF34C782),
+        iconBgColor: Color(0xFFECFDF5),
+        iconColor: Color(0xFF10B981),
+        bannerType: SubjectBannerType.science,
       );
     } else if (lower.contains('fisika')) {
-      return (
-        gradientColors: const [Color(0xFF6366F1), Color(0xFFA5B4FC)],
-        accentColor: const Color(0xFF6366F1),
-        iconBgColor: const Color(0xFFEEF2FF),
-        iconColor: const Color(0xFF4F46E5),
-        bannerType: _SubjectBannerType.physics,
+      return const SubjectVisualTheme(
+        gradientColors: [Color(0xFF6366F1), Color(0xFFA5B4FC)],
+        accentColor: Color(0xFF6366F1),
+        iconBgColor: Color(0xFFEEF2FF),
+        iconColor: Color(0xFF4F46E5),
+        bannerType: SubjectBannerType.physics,
       );
     } else if (lower.contains('kimia')) {
-      return (
-        gradientColors: const [Color(0xFF9333EA), Color(0xFFD8B4FE)],
-        accentColor: const Color(0xFF9333EA),
-        iconBgColor: const Color(0xFFFAF5FF),
-        iconColor: const Color(0xFF9333EA),
-        bannerType: _SubjectBannerType.chemistry,
+      return const SubjectVisualTheme(
+        gradientColors: [Color(0xFF9333EA), Color(0xFFD8B4FE)],
+        accentColor: Color(0xFF9333EA),
+        iconBgColor: Color(0xFFFAF5FF),
+        iconColor: Color(0xFF9333EA),
+        bannerType: SubjectBannerType.chemistry,
       );
     } else if (lower.contains('indonesia') ||
         lower.contains('inggris') ||
         lower.contains('bahasa')) {
-      return (
-        gradientColors: const [Color(0xFFF43F5E), Color(0xFFFDA4AF)],
-        accentColor: const Color(0xFFF43F5E),
-        iconBgColor: const Color(0xFFFFF1F2),
-        iconColor: const Color(0xFFE11D48),
-        bannerType: _SubjectBannerType.language,
+      return const SubjectVisualTheme(
+        gradientColors: [Color(0xFFF43F5E), Color(0xFFFDA4AF)],
+        accentColor: Color(0xFFF43F5E),
+        iconBgColor: Color(0xFFFFF1F2),
+        iconColor: Color(0xFFE11D48),
+        bannerType: SubjectBannerType.language,
       );
     } else if (lower.contains('ips') ||
         lower.contains('sejarah') ||
         lower.contains('ekonomi') ||
         lower.contains('geografi')) {
-      return (
-        gradientColors: const [Color(0xFFF59E0B), Color(0xFFFDE68A)],
-        accentColor: const Color(0xFFF59E0B),
-        iconBgColor: const Color(0xFFFFFBEB),
-        iconColor: const Color(0xFFD97706),
-        bannerType: _SubjectBannerType.social,
+      return const SubjectVisualTheme(
+        gradientColors: [Color(0xFFF59E0B), Color(0xFFFDE68A)],
+        accentColor: Color(0xFFF59E0B),
+        iconBgColor: Color(0xFFFFFBEB),
+        iconColor: Color(0xFFD97706),
+        bannerType: SubjectBannerType.social,
       );
     }
 
-    return (
+    return SubjectVisualTheme(
       gradientColors: const [Color(0xFF6366F1), Color(0xFF93C5FD)],
       accentColor: const Color(0xFF6366F1),
-      iconBgColor: subject.color,
-      iconColor: subject.iconColor,
-      bannerType: _SubjectBannerType.general,
+      iconBgColor: fallbackBgColor,
+      iconColor: fallbackIconColor,
+      bannerType: SubjectBannerType.general,
     );
   }
 
@@ -99,7 +113,11 @@ class MapelCardWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final textScale = (screenWidth / 400).clamp(0.9, 1.1).toDouble();
-    final theme = _resolveVisualTheme(subject.materi);
+    final theme = resolveVisualTheme(
+      subject.materi,
+      fallbackBgColor: subject.color,
+      fallbackIconColor: subject.iconColor,
+    );
 
     final totalMateri = subject.totalMateri;
     final safeTotalTugas = totalTugasCount > 0 ? totalTugasCount : 0;
@@ -154,7 +172,7 @@ class MapelCardWidget extends StatelessWidget {
                   ),
                   child: Stack(
                     children: [
-                      _BannerWatermark(type: theme.bannerType),
+                      SubjectBannerWatermark(type: theme.bannerType),
                       Positioned(
                         left: 14,
                         bottom: 12,
@@ -297,7 +315,7 @@ class MapelCardWidget extends StatelessWidget {
   }
 }
 
-enum _SubjectBannerType {
+enum SubjectBannerType {
   math,
   science,
   physics,
@@ -307,10 +325,10 @@ enum _SubjectBannerType {
   general,
 }
 
-class _BannerWatermark extends StatelessWidget {
-  final _SubjectBannerType type;
+class SubjectBannerWatermark extends StatelessWidget {
+  final SubjectBannerType type;
 
-  const _BannerWatermark({required this.type});
+  const SubjectBannerWatermark({super.key, required this.type});
 
   @override
   Widget build(BuildContext context) {
@@ -318,7 +336,7 @@ class _BannerWatermark extends StatelessWidget {
     final whiteSofter = Colors.white.withValues(alpha: 0.14);
 
     switch (type) {
-      case _SubjectBannerType.math:
+      case SubjectBannerType.math:
         return Stack(
           children: [
             Positioned(
@@ -384,7 +402,7 @@ class _BannerWatermark extends StatelessWidget {
             ),
           ],
         );
-      case _SubjectBannerType.science:
+      case SubjectBannerType.science:
         return Stack(
           children: [
             Positioned(
@@ -407,7 +425,7 @@ class _BannerWatermark extends StatelessWidget {
             ),
           ],
         );
-      case _SubjectBannerType.physics:
+      case SubjectBannerType.physics:
         return Stack(
           children: [
             Positioned(
@@ -430,7 +448,7 @@ class _BannerWatermark extends StatelessWidget {
             ),
           ],
         );
-      case _SubjectBannerType.chemistry:
+      case SubjectBannerType.chemistry:
         return Stack(
           children: [
             Positioned(
@@ -453,7 +471,7 @@ class _BannerWatermark extends StatelessWidget {
             ),
           ],
         );
-      case _SubjectBannerType.language:
+      case SubjectBannerType.language:
         return Stack(
           children: [
             Positioned(
@@ -479,7 +497,7 @@ class _BannerWatermark extends StatelessWidget {
             ),
           ],
         );
-      case _SubjectBannerType.social:
+      case SubjectBannerType.social:
         return Stack(
           children: [
             Positioned(
@@ -502,7 +520,7 @@ class _BannerWatermark extends StatelessWidget {
             ),
           ],
         );
-      case _SubjectBannerType.general:
+      case SubjectBannerType.general:
         return Stack(
           children: [
             Positioned(

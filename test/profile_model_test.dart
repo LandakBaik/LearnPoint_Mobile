@@ -25,6 +25,8 @@ void main() {
           'agama': 'Islam',
           'wali_murid': 'Ahmad Fauzi',
           'nohp_wali': '081234567890',
+          'email_google': 'siti.aminah@gmail.com',
+          'email_google_verified_at': '2026-12-01T13:00:00.000000Z',
           'status': 'aktif',
           'kelas': {
             'id': 2,
@@ -36,6 +38,11 @@ void main() {
             },
           },
           'anggota_kelases': [],
+        },
+        'google_email_policy': {
+          'can_change': false,
+          'change_cooldown_seconds': 3600,
+          'change_cooldown_label': '1 jam',
         },
       };
 
@@ -58,6 +65,10 @@ void main() {
       expect(profile.isSiswa, isTrue);
       expect(profile.isGuru, isFalse);
       expect(profile.isActive, isTrue);
+      expect(profile.emailGoogle, 'siti.aminah@gmail.com');
+      expect(profile.hasVerifiedGoogleEmail, isTrue);
+      expect(profile.isGoogleEmailChangeCoolingDown, isTrue);
+      expect(profile.googleEmailChangeCooldownLabel, '1 jam');
     });
 
     test('falls back to anggota_kelases when detail.kelas is null', () {

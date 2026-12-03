@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'package:learnpoint_mobile/core/services/device_download_service.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/models/schedule_model.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/providers/notification_provider.dart';
+import 'package:learnpoint_mobile/features/siswa/dashboard/services/jadwal_service.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/tugas/models/task_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/akun_screen.dart';
@@ -16,7 +19,6 @@ import 'package:learnpoint_mobile/features/siswa/tugas/widgets/task_card_widget.
 import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/hero_banner_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/materi_dashboard_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/gamification/data/gacha_service.dart';
-import 'package:learnpoint_mobile/features/siswa/gamification/models/item_model.dart';
 import 'package:learnpoint_mobile/features/siswa/gamification/screens/inventory_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/data/materi_preferences_service.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/models/materi_model.dart';
@@ -40,6 +42,12 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
   String? _taskError;
   bool _isBannerLoading = GachaService.activeBannerNotifier.value == null;
 
+  // DATA JADWAL PELAJARAN DARI API
+  StudentScheduleModel? _schedule;
+  bool _isLoadingSchedule = true;
+  bool _isDownloadingSchedule = false;
+  String? _scheduleError;
+
   @override
   void initState() {
     super.initState();
@@ -52,6 +60,7 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
     _loadLastReadMateri();
     _loadDashboardTasks();
     _loadActiveBanner();
+    _loadSchedule();
   }
 
   Future<void> _handleRefresh() async {
@@ -60,6 +69,7 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
       _loadLastReadMateri(),
       _loadDashboardTasks(),
       _loadActiveBanner(),
+      _loadSchedule(),
       if (_materiWidgetKey.currentState != null)
         _materiWidgetKey.currentState!.refresh(),
     ]);
@@ -289,7 +299,81 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
     );
   }
 
-  void _showScheduleZoomDialog() {
+  Future<void> _loadSchedule() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingSchedule = true;
+        _scheduleError = null;
+      });
+    }
+
+    try {
+      final schedule = await JadwalService.fetchStudentSchedule();
+      if (!mounted) return;
+      setState(() {
+        _schedule = schedule;
+        _isLoadingSchedule = false;
+        _scheduleError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingSchedule = false;
+        _scheduleError = e.toString();
+      });
+    }
+  }
+
+  Future<void> _downloadSchedule(String imageUrl, String kelasDisplay) async {
+    if (_isDownloadingSchedule) return;
+
+    setState(() => _isDownloadingSchedule = true);
+    try {
+      final result = await DeviceDownloadService.downloadImageToDevice(
+        imageUrl: imageUrl,
+        baseFileName: 'Jadwal_$kelasDisplay',
+      );
+      if (!mounted) return;
+
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Jadwal "${result.fileName}" tersimpan di ${result.locationLabel}.',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          ),
+          backgroundColor: const Color(0xFF059669),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 5),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+          action: result.canOpen
+              ? SnackBarAction(
+                  label: 'Buka',
+                  textColor: Colors.white,
+                  onPressed: () {
+                    DeviceDownloadService.openSavedFile(result);
+                  },
+                )
+              : null,
+        ),
+      );
+    } on DeviceDownloadException catch (e) {
+      if (!mounted) return;
+      _showNotice(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      _showNotice('Gagal mengunduh jadwal pelajaran ke perangkat.');
+    } finally {
+      if (mounted) {
+        setState(() => _isDownloadingSchedule = false);
+      }
+    }
+  }
+
+  void _showScheduleZoomDialog(String imageUrl) {
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
@@ -300,13 +384,52 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(18),
-              child: InteractiveViewer(
-                panEnabled: true,
-                minScale: 0.5,
-                maxScale: 4.0,
-                child: Image.asset(
-                  'assets/images/jadwal.png',
-                  fit: BoxFit.contain,
+              child: Container(
+                color: Colors.white,
+                child: InteractiveViewer(
+                  panEnabled: true,
+                  minScale: 0.5,
+                  maxScale: 4.0,
+                  child: Image.network(
+                    imageUrl,
+                    fit: BoxFit.contain,
+                    loadingBuilder: (context, child, loadingProgress) {
+                      if (loadingProgress == null) return child;
+                      return const SizedBox(
+                        width: 240,
+                        height: 240,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFF2563EB),
+                          ),
+                        ),
+                      );
+                    },
+                    errorBuilder: (context, error, stackTrace) {
+                      return Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.broken_image_outlined,
+                              size: 48,
+                              color: Color(0xFF94A3B8),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Gagal memuat gambar jadwal',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF475569),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -456,8 +579,21 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
     );
   }
 
-  // --- WIDGET: JADWAL PELAJARAN KELAS VIII-A SECTION ---
+  // --- WIDGET: JADWAL PELAJARAN SECTION (TERHUBUNG KE API LARAVEL) ---
   Widget _buildJadwalPelajaranSection() {
+    final profile = context.watch<ProfileProvider>().currentProfile;
+    final rawKelas = _schedule?.namaKelas.trim().isNotEmpty == true
+        ? _schedule!.namaKelas.trim()
+        : (profile.gradeClass.trim().isNotEmpty &&
+                profile.gradeClass.trim() != '-'
+            ? profile.gradeClass.trim()
+            : 'Kelas Anda');
+    final kelasDisplay = rawKelas.toLowerCase().startsWith('kelas ')
+        ? rawKelas
+        : 'Kelas $rawKelas';
+    final periodLabel = _schedule?.academicPeriodLabel ?? 'Semester Aktif';
+    final imageUrl = _schedule?.resolvedJadwalUrl;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -467,7 +603,7 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
           children: [
             Expanded(
               child: Text(
-                'Jadwal Pelajaran\nKelas VIII-A',
+                'Jadwal Pelajaran\n$kelasDisplay',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 20,
                   fontWeight: FontWeight.w800,
@@ -477,6 +613,7 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
                 ),
               ),
             ),
+            const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
@@ -484,7 +621,7 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                'Sem. Ganjil 2026/2027',
+                periodLabel,
                 style: GoogleFonts.plusJakartaSans(
                   color: const Color(0xFF1D4ED8),
                   fontSize: 12,
@@ -511,100 +648,265 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: const Color(0xFFE5E7EB)),
           ),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // Schedule image with fallback
-              Image.asset(
-                'assets/images/jadwal.png',
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.image_outlined,
-                          size: 56,
-                          color: Color(0xFF2563EB),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'Foto jadwal pelajaran',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: const Color(0xFF1D4ED8),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Ganti dengan foto jadwal kelas VIII-A',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 12,
-                            color: const Color(0xFF64748B),
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+          child: _buildScheduleCardContent(
+            imageUrl: imageUrl,
+            kelasDisplay: kelasDisplay,
+          ),
+        ),
+      ],
+    );
+  }
 
-              // Bottom-Right Action Buttons
-              Positioned(
-                right: 12,
-                bottom: 12,
-                child: Row(
-                  children: [
-                    ElevatedButton.icon(
-                      onPressed: _showScheduleZoomDialog,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF1E293B),
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        textStyle: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      icon: const Icon(Icons.search_rounded, size: 18),
-                      label: const Text('Perbesar'),
-                    ),
-                    const SizedBox(width: 8),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        _showNotice('Mengunduh jadwal pelajaran...');
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(22),
-                        ),
-                        textStyle: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      icon: const Icon(Icons.download_rounded, size: 18),
-                      label: const Text('Unduh'),
-                    ),
-                  ],
+  Widget _buildScheduleCardContent({
+    required String? imageUrl,
+    required String kelasDisplay,
+  }) {
+    if (_isLoadingSchedule && _schedule == null) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.6,
+                color: Color(0xFF2563EB),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Memuat jadwal pelajaran...',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF1D4ED8),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_scheduleError != null && _schedule == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.cloud_off_rounded,
+                size: 46,
+                color: Color(0xFF64748B),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Gagal memuat jadwal pelajaran',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF1E293B),
                 ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _scheduleError!,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  color: const Color(0xFF64748B),
+                ),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: _loadSchedule,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                ),
+                icon: const Icon(Icons.refresh_rounded, size: 16),
+                label: Text(
+                  'Coba Lagi',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (imageUrl == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.calendar_month_outlined,
+                size: 52,
+                color: Color(0xFF2563EB),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Jadwal pelajaran belum tersedia',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF1D4ED8),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Foto jadwal untuk $kelasDisplay belum diunggah oleh sekolah.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  color: const Color(0xFF64748B),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          onTap: () => _showScheduleZoomDialog(imageUrl),
+          child: Image.network(
+            imageUrl,
+            fit: BoxFit.cover,
+            loadingBuilder: (context, child, loadingProgress) {
+              if (loadingProgress == null) return child;
+              return const Center(
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.6,
+                  color: Color(0xFF2563EB),
+                ),
+              );
+            },
+            errorBuilder: (context, error, stackTrace) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.broken_image_outlined,
+                        size: 50,
+                        color: Color(0xFF2563EB),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        'Gambar jadwal tidak dapat dimuat',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF1D4ED8),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Pastikan koneksi ke server LearnPoint aktif.',
+                        textAlign: TextAlign.center,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          color: const Color(0xFF64748B),
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+
+        // Bottom-Right Action Buttons
+        Positioned(
+          right: 12,
+          bottom: 12,
+          child: Row(
+            children: [
+              ElevatedButton.icon(
+                onPressed: () => _showScheduleZoomDialog(imageUrl),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF1E293B),
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  textStyle: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                icon: const Icon(Icons.search_rounded, size: 18),
+                label: const Text('Perbesar'),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton.icon(
+                onPressed: _isDownloadingSchedule
+                    ? null
+                    : () => _downloadSchedule(imageUrl, kelasDisplay),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF2563EB),
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: const Color(0xFF93C5FD),
+                  disabledForegroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  textStyle: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                icon: _isDownloadingSchedule
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.download_rounded, size: 18),
+                label: Text(_isDownloadingSchedule ? 'Mengunduh...' : 'Unduh'),
               ),
             ],
           ),

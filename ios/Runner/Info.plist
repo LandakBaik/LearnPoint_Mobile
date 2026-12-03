@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>Learnpoint Mobile</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>LearnPoint memerlukan akses untuk menyimpan foto jadwal pelajaran ke Galeri Photos Anda.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
