@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'package:learnpoint_mobile/core/widgets/bottom_nav_bar.dart';
 import 'package:learnpoint_mobile/features/auth/data/auth_service.dart';
 import 'package:learnpoint_mobile/features/auth/presentation/screens/login_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
-import 'package:learnpoint_mobile/features/siswa/profile/screens/change_password_screen.dart';
+import 'package:learnpoint_mobile/features/wali_murid/screens/wali_akun_tab.dart';
+import 'package:learnpoint_mobile/features/wali_murid/screens/wali_nilai_mapel_tab.dart';
+import 'package:learnpoint_mobile/features/wali_murid/screens/wali_ringkasan_tab.dart';
 import 'package:learnpoint_mobile/features/wali_murid/services/wali_murid_api_service.dart';
+import 'package:learnpoint_mobile/features/wali_murid/widgets/wali_ui_helpers.dart';
 import 'package:learnpoint_mobile/shared/models/user_model.dart';
 
 class WaliMuridMainShell extends StatefulWidget {
@@ -32,7 +37,9 @@ class _WaliMuridMainShellState extends State<WaliMuridMainShell> {
   @override
   void initState() {
     super.initState();
-    final initialAnak = widget.initialUser?.waliMurid?.anak ?? const [];
+    final initialAnak = (widget.initialUser?.waliMurid?.anak ?? const [])
+        .where((a) => a.status.toLowerCase() == 'aktif')
+        .toList();
     if (initialAnak.isNotEmpty) {
       _anakList = initialAnak;
       _selectedSiswaId = initialAnak.first.id;
@@ -111,8 +118,15 @@ class _WaliMuridMainShellState extends State<WaliMuridMainShell> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Keluar dari Akun'),
-        content: const Text('Apakah Anda yakin ingin keluar dari akun Wali Murid?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Keluar dari Akun',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+        ),
+        content: const Text(
+          'Apakah Anda yakin ingin keluar dari akun Wali Murid?',
+          style: TextStyle(fontSize: 14, color: WaliColors.textSecondary),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -120,7 +134,7 @@ class _WaliMuridMainShellState extends State<WaliMuridMainShell> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            style: FilledButton.styleFrom(backgroundColor: WaliColors.danger),
             child: const Text('Keluar'),
           ),
         ],
@@ -140,132 +154,348 @@ class _WaliMuridMainShellState extends State<WaliMuridMainShell> {
     );
   }
 
+  String get _waliName {
+    final wali = _dashboardData?['wali_murid'] is Map
+        ? _dashboardData!['wali_murid'] as Map
+        : null;
+    final raw = wali?['nama']?.toString() ??
+        widget.initialUser?.waliMurid?.nama ??
+        widget.initialUser?.name ??
+        '';
+    return raw.trim();
+  }
+
+  String get _headerTitle {
+    switch (_currentTab) {
+      case 1:
+        return 'Nilai Mata Pelajaran';
+      case 2:
+        return 'Akun Wali Murid';
+      default:
+        return _waliName.isNotEmpty ? 'Halo, $_waliName!' : 'Halo!';
+    }
+  }
+
+  String get _headerSubtitle {
+    switch (_currentTab) {
+      case 1:
+        return 'Rincian nilai anak per periode akademik';
+      case 2:
+        return 'Informasi profil dan keamanan akun';
+      default:
+        return 'Pantau perkembangan belajar anak Anda';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF1D4ED8),
-        foregroundColor: Colors.white,
-        elevation: 0,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Monitoring Nilai Anak',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              'Portal Wali Murid',
-              style: TextStyle(fontSize: 11, color: Colors.white70),
-            ),
-          ],
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Muat Ulang',
-            onPressed: _isLoading
-                ? null
-                : () => _loadData(
-                      siswaId: _selectedSiswaId,
-                      periodId: _selectedPeriodId,
-                    ),
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
+      backgroundColor: WaliColors.bg,
       body: Column(
         children: [
-          if (_currentTab != 2 && _anakList.isNotEmpty) _buildChildSwitcher(),
+          _buildDashboardHeader(),
+          if (_currentTab == 1 && _anakList.length == 1) _buildSingleChildBanner(),
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
+                ? _buildLoadingState()
                 : _errorMessage != null
                     ? _buildErrorState()
                     : IndexedStack(
                         index: _currentTab,
                         children: [
-                          _buildRingkasanTab(),
-                          _buildPerMapelTab(),
-                          _buildAkunTab(),
+                          WaliRingkasanTab(
+                            dashboardData: _dashboardData,
+                            onRefresh: () => _loadData(
+                              siswaId: _selectedSiswaId,
+                              periodId: _selectedPeriodId,
+                            ),
+                            onOpenNilaiMapel: () => setState(() => _currentTab = 1),
+                          ),
+                          WaliNilaiMapelTab(
+                            statistikData: _statistikData,
+                            selectedPeriodId: _selectedPeriodId,
+                            onSelectPeriod: _onSelectPeriod,
+                            onRefresh: () => _loadData(
+                              siswaId: _selectedSiswaId,
+                              periodId: _selectedPeriodId,
+                            ),
+                          ),
+                          WaliAkunTab(
+                            dashboardData: _dashboardData,
+                            initialUser: widget.initialUser,
+                            anakList: _anakList,
+                            onLogout: _handleLogout,
+                          ),
                         ],
                       ),
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentTab,
-        onDestinationSelected: (idx) => setState(() => _currentTab = idx),
-        backgroundColor: Colors.white,
-        indicatorColor: const Color(0xFFDBEAFE),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard_rounded, color: Color(0xFF1D4ED8)),
+      bottomNavigationBar: BottomNav(
+        currentIndex: _currentTab,
+        onTap: (idx) => setState(() => _currentTab = idx),
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home_rounded),
             label: 'Ringkasan',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart_rounded, color: Color(0xFF1D4ED8)),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.menu_book_outlined),
+            activeIcon: Icon(Icons.menu_book_rounded),
             label: 'Nilai Mapel',
           ),
-          NavigationDestination(
+          BottomNavigationBarItem(
             icon: Icon(Icons.person_outline_rounded),
-            selectedIcon: Icon(Icons.person_rounded, color: Color(0xFF1D4ED8)),
-            label: 'Akun Wali',
+            activeIcon: Icon(Icons.person_rounded),
+            label: 'Akun',
           ),
         ],
       ),
     );
   }
 
-  Widget _buildChildSwitcher() {
+  Widget _buildDashboardHeader() {
+    final showSwitcher = _currentTab != 2 && _anakList.length > 1;
+
     return Container(
       width: double.infinity,
-      color: const Color(0xFF1D4ED8),
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _anakList.length > 1
-                ? 'Pilih Anak (${_anakList.length} anak terhubung):'
-                : 'Siswa Terhubung:',
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 8),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: _anakList.map((anak) {
-                final isSelected = anak.id == _selectedSiswaId;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    selected: isSelected,
-                    onSelected: (_) => _onSelectChild(anak.id),
-                    selectedColor: Colors.white,
-                    backgroundColor: const Color(0xFF1E40AF),
-                    side: BorderSide(
-                      color: isSelected ? Colors.white : Colors.white24,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          colors: [WaliColors.primaryBlue, WaliColors.primaryDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.only(
+          bottomLeft: Radius.circular(28),
+          bottomRight: Radius.circular(28),
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 14, 20, showSwitcher ? 16 : 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.auto_stories_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'LearnPoint',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            'WALI',
+                            style: GoogleFonts.plusJakartaSans(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    label: Text(
-                      anak.namaKelas != null
-                          ? '${anak.namaSiswa} (${anak.namaKelas})'
-                          : anak.namaSiswa,
-                      style: TextStyle(
-                        color: isSelected ? const Color(0xFF1D4ED8) : Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
+                  ),
+                  InkWell(
+                    onTap: _isLoading
+                        ? null
+                        : () => _loadData(
+                              siswaId: _selectedSiswaId,
+                              periodId: _selectedPeriodId,
+                            ),
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.refresh_rounded,
+                        color: Colors.white,
+                        size: 20,
                       ),
                     ),
                   ),
-                );
-              }).toList(),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(
+                _headerTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.plusJakartaSans(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                _headerSubtitle,
+                style: GoogleFonts.plusJakartaSans(
+                  color: const Color(0xFFDBEAFE),
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              if (showSwitcher) ...[
+                const SizedBox(height: 14),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: _anakList.map((anak) {
+                      final isSelected = anak.id == _selectedSiswaId;
+                      final label = anak.namaKelas != null
+                          ? '${anak.namaSiswa} (${anak.namaKelas})'
+                          : anak.namaSiswa;
+                      return Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Material(
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFF27499C),
+                          borderRadius: BorderRadius.circular(20),
+                          child: InkWell(
+                            onTap: () => _onSelectChild(anak.id),
+                            borderRadius: BorderRadius.circular(20),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : Colors.white.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (isSelected) ...[
+                                    const Icon(
+                                      Icons.check_circle_rounded,
+                                      size: 16,
+                                      color: WaliColors.primaryDark,
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Text(
+                                    label,
+                                    style: TextStyle(
+                                      color: isSelected
+                                          ? WaliColors.primaryDark
+                                          : Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSingleChildBanner() {
+    final anak = _anakList.first;
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: WaliColors.surface,
+        border: Border(bottom: BorderSide(color: WaliColors.border)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Row(
+        children: [
+          const Icon(Icons.school_outlined, size: 17, color: WaliColors.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              anak.namaKelas != null
+                  ? '${anak.namaSiswa} • Kelas ${anak.namaKelas}'
+                  : anak.namaSiswa,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: WaliColors.textPrimary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLoadingState() {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircularProgressIndicator(color: WaliColors.primary),
+          SizedBox(height: 14),
+          Text(
+            'Sedang memuat data nilai anak...',
+            style: TextStyle(
+              fontSize: 14,
+              color: WaliColors.textSecondary,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -276,508 +506,66 @@ class _WaliMuridMainShellState extends State<WaliMuridMainShell> {
   Widget _buildErrorState() {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.error_outline_rounded, size: 52, color: Color(0xFFEF4444)),
-            const SizedBox(height: 12),
-            Text(
-              _errorMessage ?? 'Terjadi kesalahan saat memuat data.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 14, color: Color(0xFF475569)),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => _loadData(siswaId: _selectedSiswaId),
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Coba Lagi'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRingkasanTab() {
-    final siswa = _dashboardData?['siswa'] is Map
-        ? Map<String, dynamic>.from(_dashboardData!['siswa'] as Map)
-        : <String, dynamic>{};
-    final kelas = siswa['kelas'] is Map
-        ? Map<String, dynamic>.from(siswa['kelas'] as Map)
-        : null;
-    final akademik = _dashboardData?['akademik'] is Map
-        ? Map<String, dynamic>.from(_dashboardData!['akademik'] as Map)
-        : null;
-    final evaluasi = _dashboardData?['evaluasi'] is Map
-        ? Map<String, dynamic>.from(_dashboardData!['evaluasi'] as Map)
-        : <String, dynamic>{};
-    final nilaiTerbaru = _dashboardData?['nilai_terbaru'] is List
-        ? (_dashboardData!['nilai_terbaru'] as List).whereType<Map>().toList()
-        : <Map>[];
-
-    final rataKeseluruhan = _formatScore(evaluasi['rata_rata_keseluruhan']);
-    final rataTugas = _formatScore(evaluasi['rata_rata_tugas']);
-    final rataQuiz = _formatScore(evaluasi['rata_rata_quiz']);
-    final rataUjian = _formatScore(evaluasi['rata_rata_ujian']);
-
-    return RefreshIndicator(
-      onRefresh: () => _loadData(siswaId: _selectedSiswaId, periodId: _selectedPeriodId),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: const Color(0xFFDBEAFE),
-                  child: Text(
-                    _initials(siswa['nama_siswa']?.toString() ?? 'S'),
-                    style: const TextStyle(
-                      color: Color(0xFF1D4ED8),
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        siswa['nama_siswa']?.toString() ?? '-',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        'NIS: ${siswa['nis'] ?? '-'} • ${kelas != null ? 'Kelas ${kelas['nama_kelas']}' : 'Belum ada kelas'}',
-                        style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
-                      ),
-                      if (akademik != null)
-                        Text(
-                          'TA ${akademik['tahun_ajaran']} (${akademik['semester']})',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: Color(0xFF2563EB),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1D4ED8), Color(0xFF2563EB)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Rata-rata Nilai Keseluruhan',
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  rataKeseluruhan,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 36,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    Expanded(child: _buildMiniStat('Tugas', rataTugas)),
-                    const SizedBox(width: 8),
-                    Expanded(child: _buildMiniStat('Kuis', rataQuiz)),
-                    const SizedBox(width: 8),
-                    Expanded(child: _buildMiniStat('Ujian', rataUjian)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Nilai Terbaru Anak',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
-            ),
-          ),
-          const SizedBox(height: 10),
-          if (nilaiTerbaru.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: const Text(
-                'Belum ada nilai tugas, kuis, atau ujian yang tercatat.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
-              ),
-            )
-          else
-            ...nilaiTerbaru.map((item) {
-              final jenis = item['jenis']?.toString().toUpperCase() ?? 'NILAI';
-              final score = _formatScore(item['nilai']);
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF6FF),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        jenis,
-                        style: const TextStyle(
-                          fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF1D4ED8),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item['judul']?.toString() ?? '-',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13.5,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            '${item['mapel'] ?? '-'} • ${item['tanggal'] ?? ''}',
-                            style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      score,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF059669),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPerMapelTab() {
-    final periods = _statistikData?['available_periods'] is List
-        ? (_statistikData!['available_periods'] as List).whereType<Map>().toList()
-        : <Map>[];
-    final evaluasi = _statistikData?['evaluasi'] is Map
-        ? Map<String, dynamic>.from(_statistikData!['evaluasi'] as Map)
-        : <String, dynamic>{};
-    final perMapel = evaluasi['per_mapel'] is List
-        ? (evaluasi['per_mapel'] as List).whereType<Map>().toList()
-        : <Map>[];
-
-    return RefreshIndicator(
-      onRefresh: () => _loadData(siswaId: _selectedSiswaId, periodId: _selectedPeriodId),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (periods.isNotEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  isExpanded: true,
-                  value: _selectedPeriodId,
-                  hint: const Text('Pilih Periode Akademik'),
-                  items: periods.map((p) {
-                    final id = p['id'] is int
-                        ? p['id'] as int
-                        : int.tryParse(p['id']?.toString() ?? '0') ?? 0;
-                    return DropdownMenuItem<int>(
-                      value: id,
-                      child: Text(
-                        'TA ${p['tahun_ajaran']} — Semester ${p['semester']}',
-                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
-                      ),
-                    );
-                  }).toList(),
-                  onChanged: _onSelectPeriod,
-                ),
-              ),
-            ),
-          const SizedBox(height: 14),
-          if (perMapel.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: const Text(
-                'Belum ada data nilai per mata pelajaran pada periode ini.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF64748B), fontSize: 13),
-              ),
-            )
-          else
-            ...perMapel.map((m) {
-              final namaMapel = m['nama_mapel']?.toString() ?? m['mapel']?.toString() ?? '-';
-              final rataAkhir = _formatScore(m['rata_rata'] ?? m['nilai_akhir']);
-              final tugas = _formatScore(m['rata_rata_tugas'] ?? m['tugas']);
-              final kuis = _formatScore(m['rata_rata_quiz'] ?? m['quiz']);
-              final ujian = _formatScore(m['rata_rata_ujian'] ?? m['ujian']);
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            namaMapel,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFECFDF5),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            'Rata-rata: $rataAkhir',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                              color: Color(0xFF047857),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(child: _buildScoreChip('Tugas', tugas)),
-                        const SizedBox(width: 8),
-                        Expanded(child: _buildScoreChip('Kuis', kuis)),
-                        const SizedBox(width: 8),
-                        Expanded(child: _buildScoreChip('Ujian', ujian)),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            }),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAkunTab() {
-    final wali = _dashboardData?['wali_murid'] is Map
-        ? Map<String, dynamic>.from(_dashboardData!['wali_murid'] as Map)
-        : <String, dynamic>{};
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
+        padding: const EdgeInsets.all(20),
+        child: WaliCard(
+          padding: const EdgeInsets.all(24),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Profil Wali Murid',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+              const CircleAvatar(
+                radius: 26,
+                backgroundColor: WaliColors.dangerSoft,
+                child: Icon(
+                  Icons.wifi_off_rounded,
+                  size: 28,
+                  color: WaliColors.danger,
+                ),
               ),
-              const SizedBox(height: 12),
-              _buildInfoRow('Nama Wali', wali['nama']?.toString() ?? widget.initialUser?.name ?? '-'),
-              _buildInfoRow('Nomor HP', wali['nomor_hp']?.toString() ?? '-'),
-              _buildInfoRow('Jumlah Anak Terhubung', '${_anakList.length} anak'),
+              const SizedBox(height: 14),
+              const Text(
+                'Gagal Memuat Data',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: WaliColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                _errorMessage ?? 'Terjadi kesalahan saat memuat data.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  color: WaliColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _loadData(
+                    siswaId: _selectedSiswaId,
+                    periodId: _selectedPeriodId,
+                  ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: WaliColors.primary,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text(
+                    'Coba Lagi',
+                    style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        ListTile(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFE2E8F0)),
-          ),
-          tileColor: Colors.white,
-          leading: const Icon(Icons.lock_outline_rounded, color: Color(0xFF1D4ED8)),
-          title: const Text('Ubah Kata Sandi', style: TextStyle(fontWeight: FontWeight.w700)),
-          trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute<void>(builder: (_) => const Changepass()),
-            );
-          },
-        ),
-        const SizedBox(height: 10),
-        ListTile(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFFECACA)),
-          ),
-          tileColor: const Color(0xFFFEF2F2),
-          leading: const Icon(Icons.logout_rounded, color: Color(0xFFDC2626)),
-          title: const Text(
-            'Keluar Akun',
-            style: TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
-          ),
-          onTap: _handleLogout,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMiniStat(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
-          const SizedBox(height: 4),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-        ],
       ),
     );
-  }
-
-  Widget _buildScoreChip(String label, String value) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Column(
-        children: [
-          Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF0F172A),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(color: Color(0xFF64748B), fontSize: 13)),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-        ],
-      ),
-    );
-  }
-
-  String _formatScore(dynamic raw) {
-    if (raw == null) return '-';
-    final num? parsed = raw is num ? raw : num.tryParse(raw.toString());
-    if (parsed == null) return '-';
-    if (parsed == parsed.roundToDouble()) return parsed.toInt().toString();
-    return parsed.toStringAsFixed(1);
-  }
-
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
-    if (parts.isEmpty) return 'S';
-    if (parts.length == 1) return parts.first[0].toUpperCase();
-    return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
   }
 }
