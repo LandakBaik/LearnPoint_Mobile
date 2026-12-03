@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:learnpoint_mobile/features/siswa/mapel/widgets/mapel_card_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/statistik/models/student_statistics_model.dart';
 import 'package:learnpoint_mobile/features/siswa/statistik/providers/statistics_provider.dart';
 
@@ -426,12 +427,13 @@ class _SubjectCard extends StatelessWidget {
   const _SubjectCard({required this.subject}); final SubjectScoreModel subject;
   @override
   Widget build(BuildContext context) {
+    final theme = MapelCardWidget.resolveVisualTheme(subject.name);
     final completed = subject.isCompleted == true;
-    final color = subject.score == null ? const Color(0xFF98A2B3) : completed ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
+    final statusColor = subject.score == null ? const Color(0xFF98A2B3) : completed ? const Color(0xFF16A34A) : const Color(0xFFDC2626);
     return Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFEAECF0))), child: Row(children: [
-      Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(12)), child: Icon(Icons.menu_book_rounded, color: color)), const SizedBox(width: 12),
+      Container(width: 42, height: 42, decoration: BoxDecoration(color: theme.iconBgColor, borderRadius: BorderRadius.circular(12)), child: Icon(theme.icon, color: theme.iconColor)), const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(subject.name, style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, color: const Color(0xFF1E293B))), const SizedBox(height: 4), Text('KKM ${_score(subject.kkm)}', style: GoogleFonts.plusJakartaSans(fontSize: 11, color: const Color(0xFF667085)))])),
-      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(subject.score == null ? '-' : _score(subject.score!), style: GoogleFonts.plusJakartaSans(fontSize: 20, fontWeight: FontWeight.w800, color: color)), const SizedBox(height: 3), Text(subject.score == null ? 'Belum ada nilai' : completed ? 'Tuntas' : 'Belum tuntas', style: GoogleFonts.plusJakartaSans(fontSize: 10, fontWeight: FontWeight.w700, color: color))]),
+      Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(subject.score == null ? '-' : _score(subject.score!), style: GoogleFonts.plusJakartaSans(fontSize: 20, fontWeight: FontWeight.w800, color: statusColor)), const SizedBox(height: 3), Text(subject.score == null ? 'Belum ada nilai' : completed ? 'Tuntas' : 'Belum tuntas', style: GoogleFonts.plusJakartaSans(fontSize: 10, fontWeight: FontWeight.w700, color: statusColor))]),
     ]));
   }
 }
