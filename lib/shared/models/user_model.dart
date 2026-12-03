@@ -6,7 +6,6 @@ class UserModel {
   final String role;
   final String status;
   final SiswaData? siswa;
-  final GuruData? guru;
   final WaliMuridData? waliMurid;
 
   UserModel({
@@ -17,14 +16,11 @@ class UserModel {
     required this.role,
     this.status = 'aktif',
     this.siswa,
-    this.guru,
     this.waliMurid,
   });
 
   bool get isSiswa => role.toLowerCase() == 'siswa';
   bool get isWaliMurid => role.toLowerCase() == 'wali_murid';
-  bool get isGuru => role.toLowerCase() == 'guru';
-  bool get isAdmin => role.toLowerCase() == 'operator' || role.toLowerCase() == 'admin';
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
@@ -36,9 +32,6 @@ class UserModel {
       status: json['status'] ?? 'aktif',
       siswa: json['siswa'] != null && json['siswa'] is Map<String, dynamic>
           ? SiswaData.fromJson(json['siswa'] as Map<String, dynamic>)
-          : null,
-      guru: json['guru'] != null && json['guru'] is Map<String, dynamic>
-          ? GuruData.fromJson(json['guru'] as Map<String, dynamic>)
           : null,
       waliMurid: json['wali_murid'] != null && json['wali_murid'] is Map<String, dynamic>
           ? WaliMuridData.fromJson(json['wali_murid'] as Map<String, dynamic>)
@@ -55,7 +48,6 @@ class UserModel {
       'role': role,
       'status': status,
       if (siswa != null) 'siswa': siswa!.toJson(),
-      if (guru != null) 'guru': guru!.toJson(),
       if (waliMurid != null) 'wali_murid': waliMurid!.toJson(),
     };
   }
@@ -66,6 +58,8 @@ class SiswaData {
   final String? nis;
   final String? nisn;
   final String? namaSiswa;
+  final String? angkatan;
+  final String? agama;
   final String? alamat;
   final String? tanggalLahir;
   final String? jenisKelamin;
@@ -78,6 +72,8 @@ class SiswaData {
     this.nis,
     this.nisn,
     this.namaSiswa,
+    this.angkatan,
+    this.agama,
     this.alamat,
     this.tanggalLahir,
     this.jenisKelamin,
@@ -107,6 +103,8 @@ class SiswaData {
       nis: json['nis']?.toString(),
       nisn: json['nisn']?.toString(),
       namaSiswa: json['nama_siswa'] ?? json['nama'],
+      angkatan: json['angkatan']?.toString(),
+      agama: json['agama']?.toString(),
       alamat: json['alamat'],
       tanggalLahir: json['tanggal_lahir'],
       jenisKelamin: json['jenis_kelamin'] ?? json['jenisKelamin'],
@@ -122,48 +120,14 @@ class SiswaData {
       'nis': nis,
       'nisn': nisn,
       'nama_siswa': namaSiswa,
+      'angkatan': angkatan,
+      'agama': agama,
       'alamat': alamat,
       'tanggal_lahir': tanggalLahir,
       'jenis_kelamin': jenisKelamin,
       'wali_murid': waliMurid,
       'nohp_wali': nohpWali,
       'nama_kelas': namaKelas,
-    };
-  }
-}
-
-class GuruData {
-  final int id;
-  final String? nuptk;
-  final String? nip;
-  final String? nama;
-  final String? nohp;
-
-  GuruData({
-    required this.id,
-    this.nuptk,
-    this.nip,
-    this.nama,
-    this.nohp,
-  });
-
-  factory GuruData.fromJson(Map<String, dynamic> json) {
-    return GuruData(
-      id: json['id'] is int ? json['id'] : int.tryParse(json['id']?.toString() ?? '0') ?? 0,
-      nuptk: json['nuptk']?.toString(),
-      nip: json['nip']?.toString(),
-      nama: json['nama'] ?? json['nama_guru'],
-      nohp: json['nohp']?.toString(),
-    );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'nuptk': nuptk,
-      'nip': nip,
-      'nama': nama,
-      'nohp': nohp,
     };
   }
 }

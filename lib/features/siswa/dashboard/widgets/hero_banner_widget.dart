@@ -127,11 +127,7 @@ class HeroBannerWidget extends StatelessWidget {
                           spacing: 8,
                           runSpacing: 6,
                           children: [
-                            _buildHeroBadge(
-                              profile.isGuru
-                                  ? 'NUPTK ${profile.nisn ?? '-'}'
-                                  : 'NIS ${profile.nisn ?? '-'}',
-                            ),
+                            _buildHeroBadge('NIS ${profile.nisn ?? '-'}'),
                             _buildHeroBadge(profile.gradeClass),
                             _buildHeroBadge(
                               profile.semester != null &&

@@ -10,7 +10,6 @@ import 'package:learnpoint_mobile/features/siswa/gamification/models/item_model.
 import 'package:learnpoint_mobile/features/siswa/profile/models/student_profile_model.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/providers/profile_provider.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/change_password_screen.dart';
-import 'package:learnpoint_mobile/features/siswa/profile/screens/edit_profil_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/profile/screens/link_google_email_screen.dart';
 
 class AkunScreen extends StatefulWidget {
@@ -35,9 +34,6 @@ class _AkunScreenState extends State<AkunScreen> {
   }
 
   Future<void> _loadActiveBanner() async {
-    final profile = context.read<ProfileProvider>().currentProfile;
-    if (profile.isGuru) return;
-
     if (GachaService.activeBannerNotifier.value == null && mounted) {
       setState(() => _isBannerLoading = true);
     }
@@ -58,12 +54,6 @@ class _AkunScreenState extends State<AkunScreen> {
       context.read<ProfileProvider>().fetchProfile(),
       _loadActiveBanner(),
     ]);
-  }
-
-  Future<void> _openEditProfile() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute(builder: (context) => const EditProfilScreen()),
-    );
   }
 
   Future<void> _openChangePassword() async {
@@ -87,13 +77,10 @@ class _AkunScreenState extends State<AkunScreen> {
     final screenWidth = MediaQuery.sizeOf(context).width;
     final topPadding = MediaQuery.paddingOf(context).top;
     final isTablet = screenWidth > 600;
-    final isGuru = currentProfile.isGuru;
     final isActive = currentProfile.isActive;
-    final statusLabel = isGuru
-        ? (isActive ? 'Guru Aktif' : 'Nonaktif')
-        : (currentProfile.isSiswa
-              ? (isActive ? 'Siswa Aktif' : 'Nonaktif')
-              : (isActive ? 'Aktif' : 'Nonaktif'));
+    final statusLabel = currentProfile.isSiswa
+        ? (isActive ? 'Siswa Aktif' : 'Nonaktif')
+        : (isActive ? 'Aktif' : 'Nonaktif');
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -120,8 +107,8 @@ class _AkunScreenState extends State<AkunScreen> {
                           child: ColoredBox(
                             color: const Color(0xFF0B1030),
                             child: HeroBannerBackground(
-                              activeBanner: isGuru ? null : activeBanner,
-                              isBannerLoading: isGuru ? false : _isBannerLoading,
+                              activeBanner: activeBanner,
+                              isBannerLoading: _isBannerLoading,
                             ),
                           ),
                         ),
@@ -182,9 +169,7 @@ class _AkunScreenState extends State<AkunScreen> {
                                   Material(
                                     color: Colors.transparent,
                                     child: InkWell(
-                                      onTap: isGuru
-                                          ? _openEditProfile
-                                          : _openChangePassword,
+                                      onTap: _openChangePassword,
                                       borderRadius: BorderRadius.circular(14),
                                       child: Container(
                                         padding: const EdgeInsets.all(10),
@@ -196,10 +181,8 @@ class _AkunScreenState extends State<AkunScreen> {
                                             width: 1,
                                           ),
                                         ),
-                                        child: Icon(
-                                          isGuru
-                                              ? Icons.edit_rounded
-                                              : Icons.lock_reset_rounded,
+                                        child: const Icon(
+                                          Icons.lock_reset_rounded,
                                           color: Colors.white,
                                           size: 20,
                                         ),
@@ -453,7 +436,7 @@ class _AkunScreenState extends State<AkunScreen> {
                           icon: Icons.person_rounded,
                           iconColor: const Color(0xFF4F46E5),
                           iconBgColor: const Color(0xFFEDE9FE),
-                          title: isGuru ? 'Data Diri Guru' : 'Data Diri Siswa',
+                          title: 'Data Diri Siswa',
                         ),
 
                         const SizedBox(height: 14),
@@ -485,75 +468,57 @@ class _AkunScreenState extends State<AkunScreen> {
                               canCopy: currentProfile.email.isNotEmpty,
                               context: context,
                             ),
-                            if (!isGuru) ...[
-                              _buildDivider(),
-                              _buildInfoRow(
-                                icon: currentProfile.hasVerifiedGoogleEmail
-                                    ? Icons.mark_email_read_rounded
-                                    : Icons.alternate_email_outlined,
-                                label: 'Email Google Pemulihan',
-                                value: currentProfile.hasVerifiedGoogleEmail
-                                    ? currentProfile.emailGoogle!
-                                    : 'Belum ditautkan',
-                                canCopy: currentProfile.hasVerifiedGoogleEmail,
-                                context: context,
-                              ),
-                            ],
-                            if (!isGuru) ...[
-                              _buildDivider(),
-                              _buildInfoRow(
-                                icon: Icons.cake_outlined,
-                                label: 'Tanggal Lahir',
-                                value: currentProfile.dateOfBirth,
-                              ),
-                            ],
+                            _buildDivider(),
+                            _buildInfoRow(
+                              icon: currentProfile.hasVerifiedGoogleEmail
+                                  ? Icons.mark_email_read_rounded
+                                  : Icons.alternate_email_outlined,
+                              label: 'Email Google Pemulihan',
+                              value: currentProfile.hasVerifiedGoogleEmail
+                                  ? currentProfile.emailGoogle!
+                                  : 'Belum ditautkan',
+                              canCopy: currentProfile.hasVerifiedGoogleEmail,
+                              context: context,
+                            ),
+                            _buildDivider(),
+                            _buildInfoRow(
+                              icon: Icons.cake_outlined,
+                              label: 'Tanggal Lahir',
+                              value: currentProfile.dateOfBirth,
+                            ),
                             _buildDivider(),
                             _buildInfoRow(
                               icon: Icons.wc_rounded,
                               label: 'Jenis Kelamin',
                               value: currentProfile.gender,
                             ),
-                            if (!isGuru && currentProfile.agama != null) ...[
-                              _buildDivider(),
-                              _buildInfoRow(
-                                icon: Icons.auto_awesome_outlined,
-                                label: 'Agama',
-                                value: currentProfile.agama!,
-                              ),
-                            ],
-                            if (isGuru) ...[
-                              _buildDivider(),
-                              _buildInfoRow(
-                                icon: Icons.phone_outlined,
-                                label: 'Nomor Telepon',
-                                value: currentProfile.parentPhone,
-                                canCopy: currentProfile.parentPhone != '-',
-                                context: context,
-                              ),
-                            ] else ...[
-                              _buildDivider(),
-                              _buildInfoRow(
-                                icon: Icons.location_on_outlined,
-                                label: 'Alamat Lengkap',
-                                value: currentProfile.address,
-                                isMultiLine: true,
-                              ),
-                            ],
+                            _buildDivider(),
+                            _buildInfoRow(
+                              icon: Icons.auto_awesome_outlined,
+                              label: 'Agama',
+                              value: currentProfile.agama ?? '-',
+                            ),
+                            _buildDivider(),
+                            _buildInfoRow(
+                              icon: Icons.location_on_outlined,
+                              label: 'Alamat Lengkap',
+                              value: currentProfile.address,
+                              isMultiLine: true,
+                            ),
                           ],
                         ),
 
                         const SizedBox(height: 24),
 
-                        if (!isGuru) ...[
-                          // ========================================
-                          // SECTION 2: DATA WALI MURID
-                          // ========================================
-                          _buildSectionHeader(
-                            icon: Icons.family_restroom_rounded,
-                            iconColor: const Color(0xFF059669),
-                            iconBgColor: const Color(0xFFDCFCE7),
-                            title: 'Data Wali Murid',
-                          ),
+                        // ========================================
+                        // SECTION 2: DATA WALI MURID
+                        // ========================================
+                        _buildSectionHeader(
+                          icon: Icons.family_restroom_rounded,
+                          iconColor: const Color(0xFF059669),
+                          iconBgColor: const Color(0xFFDCFCE7),
+                          title: 'Data Wali Murid',
+                        ),
 
                           const SizedBox(height: 14),
 
@@ -634,242 +599,146 @@ class _AkunScreenState extends State<AkunScreen> {
                           ),
 
                           const SizedBox(height: 24),
-                        ],
 
                         // ========================================
-                        // SECTION 3: INFORMASI AKADEMIK / MENGAJAR
+                        // SECTION 3: INFORMASI AKADEMIK
                         // ========================================
                         _buildSectionHeader(
                           icon: Icons.school_rounded,
                           iconColor: const Color(0xFFD97706),
                           iconBgColor: const Color(0xFFFEF3C7),
-                          title: isGuru
-                              ? 'Informasi Mengajar'
-                              : 'Informasi Akademik',
+                          title: 'Informasi Akademik',
                         ),
 
                         const SizedBox(height: 14),
 
                         _buildCardContainer(
-                          children: isGuru
-                              ? [
-                                  _buildInfoRow(
-                                    icon: Icons.numbers_rounded,
-                                    label: 'NUPTK',
-                                    value: currentProfile.nisn ?? '-',
-                                  ),
-                                  _buildDivider(),
-                                  _buildInfoRow(
-                                    icon: Icons.meeting_room_outlined,
-                                    label: 'Status Wali Kelas',
-                                    value: currentProfile.waliKelas != null
-                                        ? 'Wali Kelas ${currentProfile.waliKelas}'
-                                        : 'Bukan Wali Kelas',
-                                  ),
-                                  _buildDivider(),
-                                  _buildInfoRow(
-                                    icon: Icons.menu_book_outlined,
-                                    label: 'Mata Pelajaran Diampu',
-                                    value: currentProfile.mapelDiampu.isNotEmpty
-                                        ? currentProfile.mapelDiampu.join(', ')
-                                        : '-',
-                                    isMultiLine: true,
-                                  ),
-                                ]
-                              : [
-                                  _buildInfoRow(
-                                    icon: Icons.account_balance_outlined,
-                                    label: 'Asal Sekolah',
-                                    value: currentProfile.schoolName,
-                                  ),
-                                  _buildDivider(),
-                                  _buildInfoRow(
-                                    icon: Icons.meeting_room_outlined,
-                                    label: 'Kelas',
-                                    value: currentProfile.gradeClass,
-                                  ),
-                                  if (currentProfile.waliKelas != null) ...[
-                                    _buildDivider(),
-                                    _buildInfoRow(
-                                      icon: Icons.person_pin_outlined,
-                                      label: 'Wali Kelas',
-                                      value: currentProfile.waliKelas!,
-                                    ),
-                                  ],
-                                  _buildDivider(),
-                                  _buildInfoRow(
-                                    icon: Icons.numbers_rounded,
-                                    label: 'NIS Siswa',
-                                    value: currentProfile.nisn ?? '-',
-                                  ),
-                                  _buildDivider(),
-                                  _buildInfoRow(
-                                    icon: Icons.calendar_month_outlined,
-                                    label: 'Angkatan / Tahun Ajaran',
-                                    value: currentProfile.academicYear ?? '-',
-                                  ),
-                                ],
+                          children: [
+                            _buildInfoRow(
+                              icon: Icons.account_balance_outlined,
+                              label: 'Asal Sekolah',
+                              value: currentProfile.schoolName,
+                            ),
+                            _buildDivider(),
+                            _buildInfoRow(
+                              icon: Icons.meeting_room_outlined,
+                              label: 'Kelas',
+                              value: currentProfile.gradeClass,
+                            ),
+                            if (currentProfile.waliKelas != null) ...[
+                              _buildDivider(),
+                              _buildInfoRow(
+                                icon: Icons.person_pin_outlined,
+                                label: 'Wali Kelas',
+                                value: currentProfile.waliKelas!,
+                              ),
+                            ],
+                            _buildDivider(),
+                            _buildInfoRow(
+                              icon: Icons.numbers_rounded,
+                              label: 'NIS Siswa',
+                              value: currentProfile.nisn ?? '-',
+                            ),
+                            _buildDivider(),
+                            _buildInfoRow(
+                              icon: Icons.calendar_month_outlined,
+                              label: 'Tahun Ajaran (Aktif)',
+                              value: currentProfile.activeAcademicYearLabel,
+                            ),
+                            _buildDivider(),
+                            _buildInfoRow(
+                              icon: Icons.history_edu_outlined,
+                              label: 'Angkatan (Tahun Masuk)',
+                              value: currentProfile.angkatan ?? '-',
+                            ),
+                          ],
                         ),
 
                         const SizedBox(height: 28),
-
-                        if (isGuru) ...[
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              onPressed: _openEditProfile,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF4338CA),
-                                foregroundColor: Colors.white,
-                                elevation: 1,
-                                minimumSize: const Size(double.infinity, 50),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.edit_note_rounded, size: 21),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Edit Data Profil',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w800,
-                                      letterSpacing: -0.2,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                        ],
 
                         // ========================================
                         // TOMBOL UBAH KATA SANDI
                         // ========================================
                         SizedBox(
                           width: double.infinity,
-                          child: isGuru
-                              ? OutlinedButton(
-                                  onPressed: _openChangePassword,
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: const Color(0xFF4338CA),
-                                    side: const BorderSide(
-                                      color: Color(0xFF4338CA),
-                                      width: 1.5,
-                                    ),
-                                    minimumSize: const Size(
-                                      double.infinity,
-                                      48,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 13,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  child: const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.lock_reset_rounded, size: 20),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        'Ubah Kata Sandi',
-                                        style: TextStyle(
-                                          fontSize: 14.5,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : ElevatedButton(
-                                  onPressed: _openChangePassword,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF4338CA),
-                                    foregroundColor: Colors.white,
-                                    elevation: 1,
-                                    minimumSize: const Size(
-                                      double.infinity,
-                                      50,
-                                    ),
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                  ),
-                                  child: const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.lock_reset_rounded, size: 21),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        'Ubah Kata Sandi',
-                                        style: TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w800,
-                                          letterSpacing: -0.2,
-                                        ),
-                                      ),
-                                    ],
+                          child: ElevatedButton(
+                            onPressed: _openChangePassword,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF4338CA),
+                              foregroundColor: Colors.white,
+                              elevation: 1,
+                              minimumSize: const Size(
+                                double.infinity,
+                                50,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.lock_reset_rounded, size: 21),
+                                SizedBox(width: 8),
+                                Text(
+                                  'Ubah Kata Sandi',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.2,
                                   ),
                                 ),
+                              ],
+                            ),
+                          ),
                         ),
 
                         const SizedBox(height: 12),
 
-                        if (!isGuru) ...[
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: _openLinkGoogleEmail,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor:
-                                    currentProfile.hasVerifiedGoogleEmail
-                                        ? const Color(0xFF059669)
-                                        : const Color(0xFF4338CA),
-                                side: BorderSide(
-                                  color: currentProfile.hasVerifiedGoogleEmail
-                                      ? const Color(0xFFA7F3D0)
-                                      : const Color(0xFFC7D2FE),
-                                  width: 1.4,
-                                ),
-                                backgroundColor:
-                                    currentProfile.hasVerifiedGoogleEmail
-                                        ? const Color(0xFFECFDF5)
-                                        : Colors.white,
-                                minimumSize: const Size(double.infinity, 48),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _openLinkGoogleEmail,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor:
+                                  currentProfile.hasVerifiedGoogleEmail
+                                      ? const Color(0xFF059669)
+                                      : const Color(0xFF4338CA),
+                              side: BorderSide(
+                                color: currentProfile.hasVerifiedGoogleEmail
+                                    ? const Color(0xFFA7F3D0)
+                                    : const Color(0xFFC7D2FE),
+                                width: 1.4,
                               ),
-                              icon: Icon(
-                                currentProfile.hasVerifiedGoogleEmail
-                                    ? Icons.verified_rounded
-                                    : Icons.mark_email_read_outlined,
-                                size: 20,
+                              backgroundColor:
+                                  currentProfile.hasVerifiedGoogleEmail
+                                      ? const Color(0xFFECFDF5)
+                                      : Colors.white,
+                              minimumSize: const Size(double.infinity, 48),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
                               ),
-                              label: Text(
-                                currentProfile.hasVerifiedGoogleEmail
-                                    ? 'Email Google Tertaut'
-                                    : 'Tautkan Email Google (Opsional)',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
+                            ),
+                            icon: Icon(
+                              currentProfile.hasVerifiedGoogleEmail
+                                  ? Icons.verified_rounded
+                                  : Icons.mark_email_read_outlined,
+                              size: 20,
+                            ),
+                            label: Text(
+                              currentProfile.hasVerifiedGoogleEmail
+                                  ? 'Email Google Tertaut'
+                                  : 'Tautkan Email Google (Opsional)',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 12),
-                        ],
+                        ),
+                        const SizedBox(height: 12),
 
                         // ========================================
                         // TOMBOL LOGOUT
