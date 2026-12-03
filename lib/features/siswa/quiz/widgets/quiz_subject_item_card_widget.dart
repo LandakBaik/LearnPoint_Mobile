@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:learnpoint_mobile/features/siswa/materi/models/materi_model.dart';
 
@@ -43,6 +44,7 @@ class _QuizSubjectItemCardWidgetState extends State<QuizSubjectItemCardWidget>
   @override
   Widget build(BuildContext context) {
     final subject = widget.subject;
+    final planetGroup = subject.planetGroup;
 
     // Widget Lingkaran Planet (Berputar Pelan) / Polos Warna dengan Hero ke halaman QuizPerMapel
     final circleWidget = Hero(
@@ -76,6 +78,12 @@ class _QuizSubjectItemCardWidgetState extends State<QuizSubjectItemCardWidget>
             ),
     );
 
+    final textAlign = widget.isCircleOnLeft ? TextAlign.left : TextAlign.right;
+    final teacherNames = subject.guru
+        .map((g) => g.trim())
+        .where((g) => g.isNotEmpty)
+        .join(', ');
+
     final textWidget = Expanded(
       child: Column(
         crossAxisAlignment: widget.isCircleOnLeft
@@ -84,20 +92,47 @@ class _QuizSubjectItemCardWidgetState extends State<QuizSubjectItemCardWidget>
         children: [
           Text(
             subject.materi,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF2C2C2C),
+            textAlign: textAlign,
+            style: GoogleFonts.fredoka(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: Colors.white,
+              letterSpacing: 0.3,
+              shadows: const [
+                Shadow(
+                  color: Color(0xE6000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 1.5),
+                ),
+                Shadow(
+                  color: Color(0x99000000),
+                  blurRadius: 12,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            subject.description,
-            style: TextStyle(
-              fontSize: 13,
-              color: Colors.grey.shade600,
+          if (teacherNames.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              teacherNames,
+              textAlign: textAlign,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.fredoka(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+                color: Colors.white.withValues(alpha: 0.92),
+                shadows: const [
+                  Shadow(
+                    color: Color(0xCC000000),
+                    blurRadius: 6,
+                    offset: Offset(0, 1),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -107,32 +142,44 @@ class _QuizSubjectItemCardWidgetState extends State<QuizSubjectItemCardWidget>
         horizontal: widget.horizontalMargin,
         vertical: 8,
       ),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: InkWell(
-        onTap: widget.onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Row(
-          children: widget.isCircleOnLeft
-              ? [
-                  circleWidget,
-                  const SizedBox(width: 16),
-                  textWidget,
-                ]
-              : [
-                  textWidget,
-                  const SizedBox(width: 16),
-                  circleWidget,
-                ],
+        child: Stack(
+          children: [
+            // Background Banner PNG transparan di belakang planet & judul mapel
+            Positioned.fill(
+              child: Image.asset(
+                planetGroup.bannerAsset,
+                fit: BoxFit.cover,
+                filterQuality: FilterQuality.medium,
+              ),
+            ),
+
+            // Konten Planet & Judul Mapel
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: widget.onTap,
+                borderRadius: BorderRadius.circular(20),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: widget.isCircleOnLeft
+                        ? [
+                            circleWidget,
+                            const SizedBox(width: 16),
+                            textWidget,
+                          ]
+                        : [
+                            textWidget,
+                            const SizedBox(width: 16),
+                            circleWidget,
+                          ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

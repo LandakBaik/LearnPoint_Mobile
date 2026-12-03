@@ -5,7 +5,6 @@ import 'package:learnpoint_mobile/features/siswa/quiz/config/quiz_assets.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/models/quiz_per_mapel_model.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/screens/quiz_level_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_planet_center_widget.dart';
-import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_planet_wavy_rings_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_radial_menu_items_layer_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_radial_pagination_controls_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/quiz_sword_stab_light_overlay_widget.dart';
@@ -152,6 +151,8 @@ class _QuizThemeListSectionWidgetState extends State<QuizThemeListSectionWidget>
 
     final planetColor =
         widget.subject?.iconColor ?? const Color(0xFF2DD4BF);
+    final planetGroup =
+        widget.subject?.planetGroup ?? QuizAssets.planetGroupAt(0);
     final heroTag =
         'quiz_planet_${widget.subject?.materi ?? widget.subjectTitle}';
 
@@ -185,7 +186,7 @@ class _QuizThemeListSectionWidgetState extends State<QuizThemeListSectionWidget>
             return Stack(
               clipBehavior: Clip.none,
               children: [
-                // 1. Layer 6 Pilihan Menu di Sekeliling Planet
+                // 1. Layer Pilihan Menu di Sekeliling Planet
                 Positioned.fill(
                   child: Opacity(
                     opacity: contentOpacity,
@@ -194,6 +195,7 @@ class _QuizThemeListSectionWidgetState extends State<QuizThemeListSectionWidget>
                       child: QuizRadialMenuItemsLayerWidget(
                         key: ValueKey<int>(_currentPage),
                         currentItems: _currentPageItems,
+                        menuShardAsset: planetGroup.menuShardAsset,
                         center: center,
                         planetRadius: planetRadius,
                         shardGap: shardGap,
@@ -207,21 +209,7 @@ class _QuizThemeListSectionWidgetState extends State<QuizThemeListSectionWidget>
                   ),
                 ),
 
-                // 2. Animasi 2 Garis Melingkar Bergelombang di Belakang Planet
-                Positioned(
-                  left: center.dx - (planetSize * 1.35) / 2,
-                  top: center.dy - (planetSize * 1.35) / 2,
-                  child: IgnorePointer(
-                    child: Opacity(
-                      opacity: contentOpacity,
-                      child: QuizPlanetWavyRingsWidget(
-                        planetSize: planetSize,
-                      ),
-                    ),
-                  ),
-                ),
-
-                // 3. Lingkaran Tengah (Planet Mapel dari halaman Quiz)
+                // 2. Lingkaran Tengah (Planet Mapel dari halaman Quiz)
                 Positioned(
                   left: center.dx - planetRadius,
                   top: center.dy - planetRadius,

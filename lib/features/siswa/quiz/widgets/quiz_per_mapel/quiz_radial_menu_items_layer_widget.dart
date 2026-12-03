@@ -9,6 +9,7 @@ import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_per_mapel/qui
 /// serta menganimasikan pedang yang dipilih agar menancap ke dalam planet.
 class QuizRadialMenuItemsLayerWidget extends StatelessWidget {
   final List<QuizPerMapelM> currentItems;
+  final String? menuShardAsset;
   final Offset center;
   final double planetRadius;
   final double shardGap;
@@ -51,6 +52,7 @@ class QuizRadialMenuItemsLayerWidget extends StatelessWidget {
   const QuizRadialMenuItemsLayerWidget({
     super.key,
     required this.currentItems,
+    this.menuShardAsset,
     required this.center,
     required this.planetRadius,
     required this.shardGap,
@@ -150,6 +152,7 @@ class QuizRadialMenuItemsLayerWidget extends StatelessWidget {
           alignment: Alignment.center,
           child: QuizRadialMenuShardWidget(
             item: item,
+            menuImageAssetOverride: menuShardAsset,
             variantIndex: slotIndex % 3,
             isTextFlipped: isLeftHalf,
             onTap: stabbingSlotIndex == null

@@ -4,7 +4,9 @@ import 'package:learnpoint_mobile/features/siswa/dashboard/screens/notifikasi_sc
 import 'package:learnpoint_mobile/features/siswa/dashboard/widgets/dashboard_header_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/data/materi_service.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/models/materi_model.dart';
+import 'package:learnpoint_mobile/features/siswa/quiz/models/leaderboard_entry_model.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/screens/quiz_per_mapel_loading_screen.dart';
+import 'package:learnpoint_mobile/features/siswa/quiz/services/quiz_api_service.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_parallax_background_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_subject_list_section_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/quiz/widgets/quiz_top_decoration_widget.dart';
@@ -25,10 +27,31 @@ class _QuizState extends State<Quiz> {
   bool _isLoadingSubjects = true;
   String? _subjectsError;
 
+  // Data Top 3 Leaderboard untuk banner Sky Rift di langit lobby
+  List<LeaderboardEntryModel> _topThreeLeaderboard = const [];
+  bool _isLoadingLeaderboard = true;
+
   @override
   void initState() {
     super.initState();
     _loadSubjectsFromApi();
+    _loadTopThreeLeaderboard();
+  }
+
+  Future<void> _loadTopThreeLeaderboard() async {
+    try {
+      final result = await QuizApiService.fetchLeaderboard();
+      if (!mounted) return;
+      setState(() {
+        _topThreeLeaderboard = result.topThree;
+        _isLoadingLeaderboard = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingLeaderboard = false;
+      });
+    }
   }
 
   Future<void> _loadSubjectsFromApi() async {
@@ -101,8 +124,11 @@ class _QuizState extends State<Quiz> {
                 Expanded(
                   child: NestedScrollView(
                     headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                      const SliverToBoxAdapter(
-                        child: QuizTopDecorationWidget(),
+                      SliverToBoxAdapter(
+                        child: QuizTopDecorationWidget(
+                          topThreeLeaderboard: _topThreeLeaderboard,
+                          isLoadingLeaderboard: _isLoadingLeaderboard,
+                        ),
                       ),
                     ],
                     // Daftar mata pelajaran / kuis

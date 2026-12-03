@@ -190,7 +190,7 @@ class _QuizPerMapelState extends State<QuizPerMapel>
                     ),
                   ),
 
-                  // Area Radial Menu (Planet + Ring Bergelombang + Pilihan Tema)
+                  // Area Radial Menu (Planet + Pilihan Tema)
                   Expanded(
                     child: QuizThemeListSectionWidget(
                       subject: widget.subject,
