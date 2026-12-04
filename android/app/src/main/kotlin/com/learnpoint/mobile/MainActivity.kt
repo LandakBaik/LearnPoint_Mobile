@@ -4,10 +4,14 @@ import android.Manifest
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.media.MediaScannerConnection
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -20,6 +24,7 @@ import java.io.FileOutputStream
 class MainActivity : FlutterActivity() {
     companion object {
         private const val DOWNLOAD_CHANNEL = "com.learnpoint.mobile/device_download"
+        private const val ANTI_CHEAT_SOUND_CHANNEL = "learnpoint/anti_cheat_sound"
         private const val REQUEST_STORAGE_PERMISSION = 4102
     }
 
@@ -31,6 +36,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
+        // 1. Channel untuk menyimpan dan membuka file dari folder Download
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DOWNLOAD_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -58,6 +64,39 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        // 2. Channel untuk buzzer peringatan anti-cheat ujian
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, ANTI_CHEAT_SOUND_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                if (call.method == "playAlarm") {
+                    val type = call.argument<String>("type") ?: "warning"
+                    playBeepPattern(type == "locked")
+                    result.success(null)
+                } else {
+                    result.notImplemented()
+                }
+            }
+    }
+
+    private fun playBeepPattern(isLocked: Boolean) {
+        try {
+            val handler = Handler(Looper.getMainLooper())
+            val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
+
+            if (isLocked) {
+                // 3 bunyi buzzer tegas untuk status Terkunci
+                toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 220)
+                handler.postDelayed({ toneGen.startTone(ToneGenerator.TONE_PROP_NACK, 220) }, 300)
+                handler.postDelayed({ toneGen.startTone(ToneGenerator.TONE_PROP_BEEP, 350) }, 600)
+                handler.postDelayed({ toneGen.release() }, 1050)
+            } else {
+                // 2 bunyi beep singkat untuk Peringatan 1-2
+                toneGen.startTone(ToneGenerator.TONE_PROP_BEEP2, 360)
+                handler.postDelayed({ toneGen.release() }, 450)
+            }
+        } catch (_: Exception) {
+            // Abaikan jika perangkat tidak mendukung ToneGenerator
+        }
     }
 
     private fun handleSaveImage(
