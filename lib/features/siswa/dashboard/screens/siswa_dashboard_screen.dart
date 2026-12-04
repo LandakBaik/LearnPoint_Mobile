@@ -469,7 +469,6 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
               listenable: Listenable.merge([
                 GachaService.activeBannerNotifier,
                 MateriPreferencesService.lastActivityNotifier,
-                MateriPreferencesService.lastReadCompletedNotifier,
               ]),
               builder: (context, _) {
                 final activeBanner = GachaService.activeBannerNotifier.value;
@@ -477,7 +476,9 @@ class _SiswaDashboardScreenState extends State<SiswaDashboardScreen> {
                     MateriPreferencesService.lastActivityNotifier.value ??
                     _lastActivity;
                 final isLastCompleted =
-                    MateriPreferencesService.lastReadCompletedNotifier.value;
+                    lastActivity != null &&
+                    lastActivity.isTugas &&
+                    lastActivity.isSubmitted;
                 final double continueProgress = lastActivity == null
                     ? 0.1
                     : (isLastCompleted ? 1.0 : 0.5);

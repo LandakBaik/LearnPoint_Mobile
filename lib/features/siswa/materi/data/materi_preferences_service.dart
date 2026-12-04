@@ -175,7 +175,6 @@ class LastReadMateri {
 }
 
 class MateriPreferencesService {
-  static const String _keyCompletedList = 'materi_completed_list';
   static const String _keyBookmarkedList = 'materi_bookmarked_list';
   static const String _prefixLastSubBab = 'materi_subbab_';
   static const String _keyLastReadData = 'materi_last_read_json';
@@ -184,11 +183,9 @@ class MateriPreferencesService {
   static const String _keyLastActivityData = 'learning_last_activity_json';
 
   /// Notifier reaktif agar kartu "LANJUTKAN BELAJAR" di Dashboard langsung
-  /// terupdate otomatis setiap kali siswa membuka materi/tugas baru atau menyelesaikannya.
+  /// terupdate otomatis setiap kali siswa membuka materi/tugas baru.
   static final ValueNotifier<LastReadMateri?> lastReadNotifier =
       ValueNotifier<LastReadMateri?>(null);
-  static final ValueNotifier<bool> lastReadCompletedNotifier =
-      ValueNotifier<bool>(false);
   static final ValueNotifier<LastLearningActivity?> lastActivityNotifier =
       ValueNotifier<LastLearningActivity?>(null);
 
@@ -245,8 +242,6 @@ class MateriPreferencesService {
     final activity = LastLearningActivity.fromLastReadMateri(lastRead);
     await prefs.setString(_keyLastActivityData, jsonEncode(activity.toJson()));
 
-    final completed = await isCompleted(id: id, subject: subject, title: title);
-    lastReadCompletedNotifier.value = completed;
     lastReadNotifier.value = lastRead;
     lastActivityNotifier.value = activity;
   }
@@ -280,7 +275,6 @@ class MateriPreferencesService {
       updatedAt: DateTime.now(),
     );
     await prefs.setString(_keyLastActivityData, jsonEncode(activity.toJson()));
-    lastReadCompletedNotifier.value = isSubmitted;
     lastActivityNotifier.value = activity;
   }
 
@@ -326,16 +320,6 @@ class MateriPreferencesService {
       }
     }
 
-    if (resolved != null) {
-      final completed = await isCompleted(
-        id: resolved.id,
-        subject: resolved.subject,
-        title: resolved.title,
-      );
-      lastReadCompletedNotifier.value = completed;
-    } else {
-      lastReadCompletedNotifier.value = false;
-    }
     lastReadNotifier.value = resolved;
     return resolved;
   }
@@ -362,86 +346,12 @@ class MateriPreferencesService {
       }
     }
 
-    if (resolved != null) {
-      if (resolved.isTugas) {
-        lastReadCompletedNotifier.value = resolved.isSubmitted;
-      } else {
-        lastReadCompletedNotifier.value = await isCompleted(
-          id: resolved.id,
-          subject: resolved.subject,
-          title: resolved.title,
-        );
-      }
-    } else {
-      lastReadCompletedNotifier.value = false;
-    }
-
     lastActivityNotifier.value = resolved;
     return resolved;
   }
 
   // =========================================================
-  // 2. STATUS SELESAI (isCompleted)
-  // =========================================================
-
-  static Future<bool> isCompleted({
-    int? id,
-    required String subject,
-    required String title,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final completedList = prefs.getStringList(_keyCompletedList) ?? <String>[];
-    final itemKey = resolveKey(id: id, subject: subject, title: title);
-    if (completedList.contains(itemKey)) return true;
-
-    // Fallback cek kunci lama
-    final oldKey = resolveKey(subject: subject, title: title);
-    return completedList.contains(oldKey);
-  }
-
-  static Future<bool> toggleCompleted({
-    int? id,
-    required String subject,
-    required String title,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final completedList =
-        List<String>.from(prefs.getStringList(_keyCompletedList) ?? <String>[]);
-    final itemKey = resolveKey(id: id, subject: subject, title: title);
-    final oldKey = resolveKey(subject: subject, title: title);
-
-    final bool newState;
-    if (completedList.contains(itemKey) || completedList.contains(oldKey)) {
-      completedList.remove(itemKey);
-      completedList.remove(oldKey);
-      newState = false;
-    } else {
-      completedList.add(itemKey);
-      newState = true;
-    }
-
-    await prefs.setStringList(_keyCompletedList, completedList);
-    final currentActivity = lastActivityNotifier.value;
-    if (currentActivity != null && currentActivity.isMateri) {
-      final lastKey = resolveKey(
-        id: currentActivity.id,
-        subject: currentActivity.subject,
-        title: currentActivity.title,
-      );
-      if (lastKey == itemKey || lastKey == oldKey) {
-        lastReadCompletedNotifier.value = newState;
-      }
-    }
-    return newState;
-  }
-
-  static Future<List<String>> getCompletedKeys() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getStringList(_keyCompletedList) ?? <String>[];
-  }
-
-  // =========================================================
-  // 3. STATUS BOOKMARK (isBookmarked)
+  // 2. STATUS BOOKMARK (isBookmarked)
   // =========================================================
 
   static Future<bool> isBookmarked({

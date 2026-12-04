@@ -6,12 +6,11 @@ import 'package:learnpoint_mobile/features/siswa/materi/models/materi_model.dart
 import 'package:learnpoint_mobile/features/siswa/materi/screens/detail_materi_screen.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/widgets/materi_error_state_widget.dart';
 
-enum _MateriFilterType { semua, disimpan, selesai }
+enum _MateriFilterType { semua, disimpan }
 
 class MateriListSectionWidget extends StatefulWidget {
   final String subjectName;
   final List<MateriItemModel> materiList;
-  final Set<String> completedKeys;
   final Set<String> bookmarkedKeys;
   final bool isLoading;
   final String? errorMessage;
@@ -22,7 +21,6 @@ class MateriListSectionWidget extends StatefulWidget {
     super.key,
     required this.subjectName,
     required this.materiList,
-    required this.completedKeys,
     this.bookmarkedKeys = const {},
     required this.isLoading,
     required this.errorMessage,
@@ -41,20 +39,6 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
 
   _MateriFilterType _activeFilter = _MateriFilterType.semua;
 
-  bool _isItemCompleted(MateriItemModel item) {
-    final itemKey = MateriPreferencesService.getMateriKey(
-      widget.subjectName,
-      item.judul,
-      id: item.id,
-    );
-    final oldItemKey = MateriPreferencesService.getMateriKey(
-      widget.subjectName,
-      item.judul,
-    );
-    return widget.completedKeys.contains(itemKey) ||
-        widget.completedKeys.contains(oldItemKey);
-  }
-
   bool _isItemBookmarked(MateriItemModel item) {
     final itemKey = MateriPreferencesService.getMateriKey(
       widget.subjectName,
@@ -71,9 +55,6 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
 
   int get _bookmarkedCount =>
       widget.materiList.where(_isItemBookmarked).length;
-
-  int get _completedCount =>
-      widget.materiList.where(_isItemCompleted).length;
 
   @override
   Widget build(BuildContext context) {
@@ -106,17 +87,13 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
           !_isItemBookmarked(item)) {
         continue;
       }
-      if (_activeFilter == _MateriFilterType.selesai &&
-          !_isItemCompleted(item)) {
-        continue;
-      }
       indexedEntries.add((originalIndex: i, item: item));
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Baris Filterisasi Materi: Semua, Disimpan (Bookmark), & Selesai
+        // Baris Filterisasi Materi: Semua & Disimpan (Bookmark)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.only(bottom: 14),
@@ -132,12 +109,6 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                 type: _MateriFilterType.disimpan,
                 label: 'Disimpan ($_bookmarkedCount)',
                 icon: Icons.bookmark_rounded,
-              ),
-              const SizedBox(width: 8),
-              _buildFilterChip(
-                type: _MateriFilterType.selesai,
-                label: 'Selesai ($_completedCount)',
-                icon: Icons.check_circle_rounded,
               ),
             ],
           ),
@@ -161,19 +132,15 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                     color: _lightBlueBg,
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(
-                    _activeFilter == _MateriFilterType.disimpan
-                        ? Icons.bookmark_border_rounded
-                        : Icons.task_alt_rounded,
+                  child: const Icon(
+                    Icons.bookmark_border_rounded,
                     color: _primaryBlue,
                     size: 26,
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  _activeFilter == _MateriFilterType.disimpan
-                      ? 'Belum ada materi yang disimpan'
-                      : 'Belum ada materi yang selesai dipelajari',
+                  'Belum ada materi yang disimpan',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 14.5,
@@ -183,9 +150,7 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _activeFilter == _MateriFilterType.disimpan
-                      ? 'Ketuk ikon simpan (bookmark) di halaman Detail Materi untuk menandai materi penting.'
-                      : 'Tandai materi selesai setelah kamu mempelajarinya.',
+                  'Ketuk ikon simpan (bookmark) di halaman Detail Materi untuk menandai materi penting.',
                   textAlign: TextAlign.center,
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12,
@@ -203,7 +168,6 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
             final MateriItemModel apiItem = entry.item;
             final String title = apiItem.judul;
 
-            final isCompleted = _isItemCompleted(apiItem);
             final isBookmarked = _isItemBookmarked(apiItem);
 
             final subtitleParts = <String>['Bab ${index + 1}'];
@@ -326,60 +290,6 @@ class _MateriListSectionWidgetState extends State<MateriListSectionWidget> {
                               ),
                             ),
                           ],
-                        ),
-                        const SizedBox(height: 14),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Progres belajar',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: const Color(0xFF64748B),
-                              ),
-                            ),
-                            if (isCompleted)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFE0F2FE),
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  'Selesai',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF0284C7),
-                                  ),
-                                ),
-                              )
-                            else
-                              Text(
-                                'Belum dimulai',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF64748B),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(99),
-                          child: LinearProgressIndicator(
-                            value: isCompleted ? 1.0 : 0.0,
-                            minHeight: 5,
-                            backgroundColor: const Color(0xFFF1F5F9),
-                            valueColor: const AlwaysStoppedAnimation<Color>(
-                              _primaryBlue,
-                            ),
-                          ),
                         ),
                       ],
                     ),

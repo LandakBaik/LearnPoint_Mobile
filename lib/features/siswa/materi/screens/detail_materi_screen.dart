@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'
-    show Clipboard, ClipboardData, HapticFeedback;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:learnpoint_mobile/core/widgets/authenticated_file_preview_page.dart';
@@ -10,7 +9,6 @@ import 'package:learnpoint_mobile/features/siswa/materi/models/materi_model.dart
 import 'package:learnpoint_mobile/features/siswa/materi/widgets/detail_materi/detail_materi_app_bar_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/widgets/detail_materi/detail_materi_attachments_card_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/widgets/detail_materi/detail_materi_colors.dart';
-import 'package:learnpoint_mobile/features/siswa/materi/widgets/detail_materi/detail_materi_completion_button_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/widgets/detail_materi/detail_materi_content_card_widget.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/widgets/detail_materi/detail_materi_dialogs.dart';
 import 'package:learnpoint_mobile/features/siswa/materi/widgets/detail_materi/detail_materi_hero_banner_widget.dart';
@@ -56,8 +54,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
     'Des',
   ];
 
-  bool isCompleted = false;
-  bool isTogglingCompletion = false;
   bool isBookmarked = false;
   bool isDownloaded = false;
   bool isDownloading = false;
@@ -73,11 +69,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
 
   Future<void> _loadSavedProgress() async {
     final materiId = widget.materiItem?.id;
-    final completed = await MateriPreferencesService.isCompleted(
-      id: materiId,
-      subject: widget.subject,
-      title: widget.title,
-    );
     final bookmarked = await MateriPreferencesService.isBookmarked(
       id: materiId,
       subject: widget.subject,
@@ -90,7 +81,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
 
     if (!mounted) return;
     setState(() {
-      isCompleted = completed;
       isBookmarked = bookmarked;
       isDownloaded = downloaded;
       localFilePath = savedLocalPath;
@@ -196,72 +186,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
         duration: const Duration(seconds: 2),
       ),
     );
-  }
-
-  Future<void> _handleToggleCompleted() async {
-    if (isTogglingCompletion) return;
-
-    setState(() {
-      isTogglingCompletion = true;
-    });
-
-    try {
-      final newState = await MateriPreferencesService.toggleCompleted(
-        id: widget.materiItem?.id,
-        subject: widget.subject,
-        title: widget.title,
-      );
-      if (!mounted) return;
-
-      HapticFeedback.lightImpact();
-      setState(() {
-        isCompleted = newState;
-        isTogglingCompletion = false;
-      });
-
-      final messenger = ScaffoldMessenger.of(context);
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          duration: const Duration(seconds: 2),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          backgroundColor: newState
-              ? DetailMateriColors.successGreen
-              : const Color(0xFF334155),
-          content: Row(
-            children: [
-              Icon(
-                newState ? Icons.check_circle_rounded : Icons.undo_rounded,
-                color: Colors.white,
-                size: 20,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  newState
-                      ? 'Materi ditandai selesai dipelajari!'
-                      : 'Status selesai dibatalkan.',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        isTogglingCompletion = false;
-      });
-    }
   }
 
   /// Contoh: "10 Nov 2026"
@@ -376,7 +300,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                     guruName: item?.guru,
                     publishedLabel: _publishedLabel,
                     isDownloaded: isDownloaded,
-                    isCompleted: isCompleted,
                   ),
                   const SizedBox(height: 18),
                   DetailMateriContentCardWidget(
@@ -397,12 +320,6 @@ class _DetailMateriPageState extends State<DetailMateriPage> {
                         : null,
                     onOpenAttachment: _openAttachmentPreview,
                     onOpenUrl: _openExternalUrl,
-                  ),
-                  const SizedBox(height: 20),
-                  DetailMateriCompletionButtonWidget(
-                    isCompleted: isCompleted,
-                    isBusy: isTogglingCompletion,
-                    onPressed: _handleToggleCompleted,
                   ),
                   const SizedBox(height: 24),
                 ],

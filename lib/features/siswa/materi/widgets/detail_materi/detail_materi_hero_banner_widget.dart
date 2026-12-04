@@ -7,7 +7,6 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
   final String? guruName;
   final String? publishedLabel;
   final bool isDownloaded;
-  final bool isCompleted;
 
   const DetailMateriHeroBannerWidget({
     super.key,
@@ -16,7 +15,6 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
     this.guruName,
     this.publishedLabel,
     required this.isDownloaded,
-    this.isCompleted = false,
   });
 
   @override
@@ -151,43 +149,6 @@ class DetailMateriHeroBannerWidget extends StatelessWidget {
                             SizedBox(width: 5),
                             Text(
                               'OFFLINE READY',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    if (isCompleted)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: DetailMateriColors.successGreen.withValues(
-                            alpha: 0.35,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: DetailMateriColors.successGreen,
-                            width: 1,
-                          ),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.verified_rounded,
-                              size: 13,
-                              color: Colors.white,
-                            ),
-                            SizedBox(width: 5),
-                            Text(
-                              'SELESAI DIPELAJARI',
                               style: TextStyle(
                                 fontSize: 9.5,
                                 fontWeight: FontWeight.w800,

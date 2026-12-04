@@ -42,7 +42,6 @@ class MapelMenuSectionWidgetState extends State<MapelMenuSectionWidget> {
     ]);
   }
   int selectedIndex = 0;
-  Set<String> completedKeys = {};
   Set<String> bookmarkedKeys = {};
 
   List<MateriItemModel> apiMateriList = [];
@@ -103,11 +102,9 @@ class MapelMenuSectionWidgetState extends State<MapelMenuSectionWidget> {
   }
 
   Future<void> _loadProgressStates() async {
-    final completed = await MateriPreferencesService.getCompletedKeys();
     final bookmarked = await MateriPreferencesService.getBookmarkedKeys();
     if (!mounted) return;
     setState(() {
-      completedKeys = completed.toSet();
       bookmarkedKeys = bookmarked.toSet();
     });
   }
@@ -191,30 +188,9 @@ class MapelMenuSectionWidgetState extends State<MapelMenuSectionWidget> {
     }
   }
 
-  int get _completedMateriCount {
-    int count = 0;
-    for (final apiItem in apiMateriList) {
-      final itemKey = MateriPreferencesService.getMateriKey(
-        widget.subjectName,
-        apiItem.judul,
-        id: apiItem.id,
-      );
-      final oldItemKey = MateriPreferencesService.getMateriKey(
-        widget.subjectName,
-        apiItem.judul,
-      );
-      if (completedKeys.contains(itemKey) ||
-          completedKeys.contains(oldItemKey)) {
-        count++;
-      }
-    }
-    return count;
-  }
-
   @override
   Widget build(BuildContext context) {
     final totalMateri = apiMateriList.length;
-    final completedMateri = _completedMateriCount;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
@@ -226,8 +202,8 @@ class MapelMenuSectionWidgetState extends State<MapelMenuSectionWidget> {
             children: [
               Expanded(
                 child: _buildStatCard(
-                  value: '$completedMateri/$totalMateri',
-                  label: 'Materi selesai',
+                  value: '$totalMateri',
+                  label: 'Materi',
                   icon: Icons.menu_book_rounded,
                   accentColor: const Color(0xFF2563EB),
                   iconBgColor: const Color(0xFFEFF6FF),
@@ -475,7 +451,6 @@ class MapelMenuSectionWidgetState extends State<MapelMenuSectionWidget> {
     return MateriListSectionWidget(
       subjectName: widget.subjectName,
       materiList: apiMateriList,
-      completedKeys: completedKeys,
       bookmarkedKeys: bookmarkedKeys,
       isLoading: isLoadingApi,
       errorMessage: apiErrorMessage,

@@ -78,58 +78,6 @@ void main() {
     });
   });
 
-  group('[Black Box Test] Materi Preferences Service - Status Selesai Dipelajari', () {
-    test('TC-CMP-01: Materi belum selesai secara default', () async {
-      final completed = await MateriPreferencesService.isCompleted(
-        id: 3,
-        subject: 'Matematika',
-        title: 'Pengenalan Aljabar',
-      );
-
-      expect(completed, isFalse);
-    });
-
-    test('TC-CMP-02: Menandai materi selesai dipelajari', () async {
-      final newState = await MateriPreferencesService.toggleCompleted(
-        id: 3,
-        subject: 'Matematika',
-        title: 'Pengenalan Aljabar',
-      );
-
-      expect(newState, isTrue);
-
-      final isCompleted = await MateriPreferencesService.isCompleted(
-        id: 3,
-        subject: 'Matematika',
-        title: 'Pengenalan Aljabar',
-      );
-      expect(isCompleted, isTrue);
-    });
-
-    test('TC-CMP-03: Membatalkan tanda selesai materi', () async {
-      await MateriPreferencesService.toggleCompleted(
-        id: 3,
-        subject: 'Matematika',
-        title: 'Pengenalan Aljabar',
-      );
-
-      final newState = await MateriPreferencesService.toggleCompleted(
-        id: 3,
-        subject: 'Matematika',
-        title: 'Pengenalan Aljabar',
-      );
-
-      expect(newState, isFalse);
-
-      final isCompleted = await MateriPreferencesService.isCompleted(
-        id: 3,
-        subject: 'Matematika',
-        title: 'Pengenalan Aljabar',
-      );
-      expect(isCompleted, isFalse);
-    });
-  });
-
   group('[Black Box Test] Materi Preferences Service - Riwayat Terakhir Dibaca', () {
     test('TC-LR-01: Mengembalikan null jika belum ada materi yang pernah dibuka', () async {
       final lastRead = await MateriPreferencesService.getLastRead();
@@ -206,8 +154,8 @@ void main() {
     });
   });
 
-  group('[Widget Test] DetailMateriPage - Feedback Tombol Selesai Dipelajari', () {
-    testWidgets('Menampilkan badge, perubahan tombol, snackbar otomatis hilang, dan status tetap tersimpan saat dibuka ulang', (tester) async {
+  group('[Widget Test] DetailMateriPage - Tanpa Tombol Tandai Selesai & Fitur Simpan', () {
+    testWidgets('Tombol Tandai Selesai tidak tampil dan tombol simpan (bookmark) tetap berfungsi', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: DetailMateriPage(
@@ -218,43 +166,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Tandai Selesai Dipelajari'), findsOneWidget);
+      expect(find.text('Tandai Selesai Dipelajari'), findsNothing);
       expect(find.text('SELESAI DIPELAJARI'), findsNothing);
 
-      final buttonFinder = find.text('Tandai Selesai Dipelajari');
-      await tester.ensureVisible(buttonFinder);
-      await tester.tap(buttonFinder);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      final bookmarkButton = find.byIcon(Icons.bookmark_border_rounded);
+      expect(bookmarkButton, findsOneWidget);
 
-      expect(find.text('Materi Selesai Dipelajari'), findsOneWidget);
-      expect(
-        find.text('Progres tersimpan • Ketuk tombol lagi untuk membatalkan'),
-        findsOneWidget,
-      );
-      expect(find.text('SELESAI DIPELAJARI'), findsOneWidget);
-      expect(find.text('Materi ditandai selesai dipelajari!'), findsOneWidget);
-
-      // Pastikan alert snackbar otomatis hilang setelah durasinya selesai
-      await tester.pump(const Duration(seconds: 3));
-      await tester.pumpAndSettle();
-      expect(find.text('Materi ditandai selesai dipelajari!'), findsNothing);
-
-      // Simulasikan keluar lalu masuk lagi ke DetailMateriPage
-      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
-      await tester.pump();
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: DetailMateriPage(
-            subject: 'Matematika',
-            title: 'Persamaan Linear',
-          ),
-        ),
-      );
+      await tester.tap(bookmarkButton);
       await tester.pumpAndSettle();
 
-      expect(find.text('Materi Selesai Dipelajari'), findsOneWidget);
-      expect(find.text('SELESAI DIPELAJARI'), findsOneWidget);
+      expect(find.byIcon(Icons.bookmark_rounded), findsOneWidget);
+      expect(find.text('Materi disimpan ke daftar bacaan.'), findsOneWidget);
     });
   });
 }

@@ -13,7 +13,6 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     MateriPreferencesService.lastReadNotifier.value = null;
-    MateriPreferencesService.lastReadCompletedNotifier.value = false;
     MateriPreferencesService.lastActivityNotifier.value = null;
   });
 
